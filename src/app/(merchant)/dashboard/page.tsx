@@ -10,12 +10,15 @@ import { connectWallet, sendViaWallet } from "@/lib/chain/wallet";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { approveCeiling } from "@/lib/mandate/approve";
 import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
+import { encodeCartLink, parseFusdInput } from "@/lib/format";
+import { HashValue } from "@/components/HashValue";
 
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY as Hex | undefined;
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const FUSD = process.env.NEXT_PUBLIC_FUSD as Hex | undefined;
 const PQC_KEY_STATUS = "0x0000000000000000000000000000000000000a02" as Hex;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const DEFAULT_BOND = "100"; // fUSD, sama dengan minBond di kontrak (D1)
 
 const registryAbi = [
   { type: "function", name: "minBond", inputs: [], outputs: [{ type: "uint256" }], stateMutability: "view" },
@@ -52,12 +55,12 @@ export default function MerchantDashboard() {
   const [merchant, setMerchant] = useState("");
   const [status, setStatus] = useState<{ active: boolean; possession: boolean; minBond: bigint; bond: bigint } | null>(null);
   const [name, setName] = useState("");
-  const [bond, setBond] = useState("");
+  const [bond, setBond] = useState(DEFAULT_BOND);
   const [intentHash, setIntentHash] = useState("");
   const [attrs, setAttrs] = useState("size=M");
-  const [total, setTotal] = useState("2000000");
+  const [total, setTotal] = useState("2");
   const [qty, setQty] = useState(1);
-  const [shipBy, setShipBy] = useState("1794995000");
+  const [shipBy, setShipBy] = useState("1795000000"); // konstanta: hindari hydration mismatch
   const [share, setShare] = useState<CartShare | null>(null);
   const [orderId, setOrderId] = useState("");
   const [courier, setCourier] = useState("");
@@ -96,23 +99,24 @@ export default function MerchantDashboard() {
     ]);
     // Kontrak tetap yang memutus. Cek ini hanya untuk tampilan.
     setStatus({ active, possession: pq[3], minBond, bond: bondNow });
-    setBond(minBond.toString());
   }
 
   async function onRegister() {
     setMsg(null);
+    const amount = parseFusdInput(bond);
+    if (amount === null) return setMsg("Bond harus angka fUSD, paling banyak 6 desimal. Contoh: 100 atau 100,5.");
     if (!key || !REGISTRY || !FUSD || !ADDR.test(merchant)) return setMsg("Kunci, wallet, dan konfigurasi harus lengkap.");
     try {
       const handle = keccak256(stringToHex(name));
       const kemKeyRef = keccak256(toHex(key.publicKey));
-      await approveCeiling({ token: FUSD, spender: REGISTRY, amount: BigInt(bond), buyer: merchant as Hex });
+      await approveCeiling({ token: FUSD, spender: REGISTRY, amount, buyer: merchant as Hex });
       const tx = await sendViaWallet({
         account: merchant as Hex, address: REGISTRY, abi: registryAbi, functionName: "registerMerchant",
-        args: [handle, kemKeyRef, BigInt(bond)],
+        args: [handle, kemKeyRef, amount],
       });
       track("Daftar merchant", tx);
-    } catch (e) {
-      setMsg(e instanceof Error && e.message === "NO_WALLET" ? "Pasang wallet EVM untuk mendaftar." : "Pendaftaran gagal atau ditolak di wallet.");
+    } catch {
+      setMsg("Pendaftaran gagal atau ditolak di wallet.");
     }
   }
 
@@ -120,9 +124,12 @@ export default function MerchantDashboard() {
     setMsg(null);
     if (!key || !ESCROW || !ADDR.test(merchant)) return setMsg("Kunci, alamat merchant, dan escrow harus ada.");
     if (!/^0x[0-9a-fA-F]{64}$/.test(intentHash)) return setMsg("Isi intentHash (keccak256 mandat) dari pembeli.");
+    const totalUnits = parseFusdInput(total);
+    if (totalUnits === null || totalUnits === 0n) return setMsg("Total harus angka fUSD lebih dari nol. Contoh: 2 atau 2,5.");
     const attributes = Object.fromEntries(attrs.split(",").map((kv) => kv.split("=").map((s) => s.trim())) as [string, string][]);
     const cart = buildCart({
-      escrow: ESCROW, merchant: merchant as Hex, intentHash: intentHash as Hex, total, unitPrice: total, qty,
+      escrow: ESCROW, merchant: merchant as Hex, intentHash: intentHash as Hex,
+      total: totalUnits.toString(), unitPrice: totalUnits.toString(), qty,
       attributesHash: attributesHashOf(attributes), shipBy: Number(shipBy),
       cartNonce: keccak256(toHex(crypto.getRandomValues(new Uint8Array(32)))),
     });
@@ -143,16 +150,20 @@ export default function MerchantDashboard() {
         args: [claim.orderId, shipMsg, toHex(shipSig)],
       });
       track("Klaim kirim", tx);
-    } catch (e) {
-      setMsg(e instanceof Error && e.message === "NO_WALLET" ? "Pasang wallet EVM untuk mengirim klaim." : "Klaim kirim gagal atau ditolak di wallet.");
+    } catch {
+      setMsg("Klaim kirim gagal atau ditolak di wallet.");
     }
   }
+
+  const link = share && typeof window !== "undefined"
+    ? `${window.location.origin}/mandate?cart=${encodeCartLink({ cartMsg: share.cartMsg, cartSig: share.cartSig, merchantPk: share.merchantPk })}`
+    : "";
 
   return (
     <main className="page">
       <p className="eyebrow">Dasbor merchant</p>
       <h1 className="title">Daftar, tanda tangani keranjang, catat kirim</h1>
-      <p className="lede">Langkah ini dikerjakan berurutan. Setiap tanda tangan dibuat di browser ini.</p>
+      <p className="lede">Langkah ini dikerjakan berurutan. Setiap tanda tangan dibuat di browser ini. Jumlah ditulis dalam fUSD.</p>
 
       <section className="card" aria-labelledby="s1">
         <h2 id="s1">1. Wallet dan kunci</h2>
@@ -196,8 +207,8 @@ export default function MerchantDashboard() {
         )}
         <label className="label" htmlFor="store">Nama toko</label>
         <input id="store" aria-label="Nama toko" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        <label className="label" htmlFor="bond">Bond (satuan dasar fUSD)</label>
-        <input id="bond" aria-label="Bond" className="input mono" value={bond} onChange={(e) => setBond(e.target.value)} />
+        <label className="label" htmlFor="bond">Bond (fUSD)</label>
+        <input id="bond" aria-label="Bond" className="input mono" inputMode="decimal" value={bond} onChange={(e) => setBond(e.target.value)} />
         <div className="actions">
           <button className="btn btn-primary" onClick={onRegister}>Daftar (setujui bond, lalu daftar)</button>
         </div>
@@ -209,9 +220,9 @@ export default function MerchantDashboard() {
         <input id="ih" aria-label="intentHash" className="input mono" value={intentHash} onChange={(e) => setIntentHash(e.target.value.trim())} />
         <label className="label" htmlFor="attrs">Atribut (kunci=nilai, pisah koma)</label>
         <input id="attrs" aria-label="Atribut" className="input" value={attrs} onChange={(e) => setAttrs(e.target.value)} />
-        <label className="label" htmlFor="total">Total (satuan dasar)</label>
-        <input id="total" aria-label="Total" className="input mono" value={total} onChange={(e) => setTotal(e.target.value)} />
-        <label className="label" htmlFor="qty">Jumlah</label>
+        <label className="label" htmlFor="total">Total (fUSD)</label>
+        <input id="total" aria-label="Total" className="input mono" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
+        <label className="label" htmlFor="qty">Jumlah barang</label>
         <input id="qty" aria-label="Jumlah" type="number" min={1} className="input" value={qty} onChange={(e) => setQty(Number(e.target.value))} />
         <label className="label" htmlFor="shipby">Kirim paling lambat (unix)</label>
         <input id="shipby" aria-label="Kirim paling lambat" className="input mono" value={shipBy} onChange={(e) => setShipBy(e.target.value)} />
@@ -220,9 +231,17 @@ export default function MerchantDashboard() {
         </div>
         {share && (
           <div data-testid="cart-status" className="card" style={{ padding: 12 }}>
-            <p className="notice">Keranjang ditandatangani. Bagikan JSON ini ke pembeli.</p>
-            <textarea readOnly aria-label="JSON keranjang" className="textarea mono" rows={5}
-              value={JSON.stringify(share, null, 2)} />
+            <p className="notice">Keranjang ditandatangani. Bagikan tautan ini ke pembeli.</p>
+            <label className="label" htmlFor="link">Tautan keranjang</label>
+            <input id="link" readOnly aria-label="Tautan keranjang" className="input mono" value={link} onFocus={(e) => e.currentTarget.select()} />
+            <div className="actions">
+              <button className="btn" onClick={() => navigator.clipboard?.writeText(link).catch(() => undefined)}>Salin tautan</button>
+            </div>
+            <details>
+              <summary className="notice" style={{ cursor: "pointer" }}>Detail teknis: JSON keranjang</summary>
+              <textarea readOnly aria-label="JSON keranjang" className="textarea mono" rows={5}
+                value={JSON.stringify(share, null, 2)} />
+            </details>
           </div>
         )}
       </section>
@@ -237,7 +256,7 @@ export default function MerchantDashboard() {
         <input id="waybill" aria-label="Nomor resi" className="input mono" value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Nomor resi" />
         <div className="actions">
           <button className="btn btn-primary" onClick={onShipClaim}>Kirim klaim kirim</button>
-          <Link className="btn" href="/">Kembali ke beranda</Link>
+          <Link className="btn" href="/order">Lihat status order</Link>
         </div>
       </section>
 
@@ -252,7 +271,7 @@ export default function MerchantDashboard() {
                   <span className={`chip ${t.state === "ok" ? "chip-ok" : t.state === "failed" ? "chip-fail" : "chip-pending"}`}>
                     {t.state === "ok" ? "berhasil" : t.state === "failed" ? "gagal" : "menunggu"}
                   </span>
-                  <p className="hash" style={{ margin: "4px 0 0" }}>{t.hash}</p>
+                  <p style={{ margin: "4px 0 0" }}><HashValue value={t.hash} /></p>
                   {t.reason && <p className="notice">{t.reason}</p>}
                 </div>
               </li>

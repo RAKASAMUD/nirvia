@@ -10,6 +10,7 @@ const tampered = JSON.stringify({ cartMsg: "0x" + flipped, cartSig: "0x" + vec.s
 
 test("pesan dengan tanda tangan salah: tidak terverifikasi dan tombol terima nonaktif", async ({ page }) => {
   await page.goto("/mandate");
+  await page.getByText("Detail teknis: JSON penawaran").click();
   const box = page.getByLabel("JSON penawaran merchant");
   await box.fill(tampered);
   await expect(page.getByTestId("message-badge")).toContainText("Tidak terverifikasi");
@@ -18,6 +19,7 @@ test("pesan dengan tanda tangan salah: tidak terverifikasi dan tombol terima non
 
 test("pesan asli: terverifikasi", async ({ page }) => {
   await page.goto("/mandate");
+  await page.getByText("Detail teknis: JSON penawaran").click();
   await page.getByLabel("JSON penawaran merchant").fill(valid);
   await expect(page.getByTestId("message-badge")).toContainText("Terverifikasi");
 });

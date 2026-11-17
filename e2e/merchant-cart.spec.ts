@@ -11,6 +11,7 @@ test("merchant menandatangani keranjang dan membagikan JSON", async ({ page }) =
   await page.getByRole("button", { name: "Tanda tangani keranjang" }).click();
   await expect(page.getByTestId("cart-status")).toBeVisible();
 
+  await page.getByText("Detail teknis: JSON keranjang").click();
   const json = JSON.parse(await page.getByLabel("JSON keranjang").inputValue());
   expect(json.cartMsg).toMatch(/^0x[0-9a-f]+$/);
   expect(json.cartSig).toMatch(/^0x[0-9a-f]{9000,}$/);
