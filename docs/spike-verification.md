@@ -99,6 +99,16 @@ Target tercapai: (a) dan (b) gagal tanpa perpindahan saldo, (c) sampai EVM.
 
 **Temuan terbuka:** `agent-s1` dan `agent-s1-33` (secp256k1, permission `evm`, belum dicabut) masih aktif di `X_QOR`. Keduanya sisa S1. Keputusan ada di koordinator.
 
+## Deviasi receipt: outcome dan state menggantikan receipt EVM (Task 11)
+
+**Temuan:** receipt EVM tidak tersedia untuk `MsgExecuteEVM`. Tx EVM biasa punya receipt (mint S1 `0x8b3740…`: status `0x1`). Tx lewat authenticator tidak muncul sebagai tx EVM di blok: blok tx A5 `10257444` berisi 0 tx, dan blok S1 E1 `10253444` juga 0 tx. REST juga tidak punya `ethereum_tx`. Akibatnya `classifyTx` yang mensyaratkan receipt status 1 tidak pernah bisa `ok`.
+
+**Keputusan (msg_095d720943b2):** sukses hanya kalau semua benar: (a) code 0, (b) outcome `execution-ok` dari sumber yang sama dengan matriks A5 (event `abstractaccount_execution_failed`), (c) tanpa event gagal, (d) state di blok tx: `orderIdByCartHash(keccak256(cartMsg))` (getter baru, TDD merah dulu) menunjuk order yang Open dengan buyer, merchant, dan total cocok dengan keranjang, serta saldo fUSD escrow naik tepat `total`. Selain itu gagal dengan alasan (422). Kalau state belum terbaca, retry beberapa kali lalu `pending` (202), bukan `ok`.
+
+**Implementasi:** `src/lib/relay/decide.ts` (`decideOpenOrder`, 10 tes), `src/lib/relay/classify.ts` (`classifyTx`, receipt diisi dari outcome: 1 kalau `execution-ok`), `src/lib/relay/open-order.ts` (orkestrasi), `src/app/api/relay/open-order/route.ts`. Tes wiring 12 kasus dengan chain di-mock. Kontrak: `orderIdByCartHash` ditambahkan, tes merah dulu, lalu hijau (106 tes Foundry lulus).
+
+**Belum terbukti:** keberhasilan on-chain (outcome ok). Butuh escrow produksi dan dana pembeli, jadi diuji setelah deploy Task 16.
+
 ## Yang belum dicek
 
 - Gas `openOrder` produksi dan pengukuran `spent` (lihat T3-b). Dicek di Task 5, 16, 19. Keputusan koordinator: ukur di Task 5/10 dengan approve dari PEMBELI. Kalau REST tetap tidak punya field `spent`, buktikan lewat perilaku: tx berikutnya yang melewati limit harus ditolak dengan code 5. Angka tidak dipakai.

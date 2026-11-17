@@ -85,6 +85,14 @@ contract A6Test is Test {
         return escrow.openOrder(abi.encode(m), sigOk, pkBuyer, abi.encode(c), sigOk);
     }
 
+    // Relay memverifikasi order lewat hash keranjang (deterministik, bukan nextOrderId yang bisa balapan).
+    function test_orderIdByCartHash_matchesOpenedOrder() public {
+        uint256 id = _open(10_000_000, keccak256("n9"), keccak256("c9"));
+        bytes32 h = escrow.orderOf(id).cartHash;
+        assertEq(escrow.orderIdByCartHash(h), id);
+        assertEq(escrow.orderIdByCartHash(keccak256("tidak-ada")), 0);
+    }
+
     // Order yang tepat sebesar bond masih diterima.
     function test_A6_orderUpToBondAccepted() public {
         _open(MIN_BOND, keccak256("n1"), keccak256("c1"));

@@ -20,7 +20,7 @@ export function classifyTx(input: {
     return { ok: false, reason: "receipt EVM belum tersedia, tidak dianggap sukses" };
   }
   if (input.receiptStatus !== 1) {
-    return { ok: false, reason: `receipt EVM status ${input.receiptStatus}` };
+    return { ok: false, reason: `status eksekusi ${input.receiptStatus} (bukan execution-ok)` };
   }
   return { ok: true, reason: "sukses: code 0, tanpa event gagal, receipt status 1" };
 }

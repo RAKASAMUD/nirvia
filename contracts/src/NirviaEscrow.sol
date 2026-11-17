@@ -84,6 +84,8 @@ contract NirviaEscrow {
     mapping(address => mapping(bytes32 => bool)) public usedCartNonce; // merchant => cartNonce
     mapping(address => uint256) public outstanding; // agent => total order yang masih terbuka
     mapping(uint256 => Order) internal orders;
+    // Relay memverifikasi order dengan hash keranjang (keccak256 cartMsg), bukan dengan nextOrderId yang bisa balapan. 0 = belum ada.
+    mapping(bytes32 => uint256) public orderIdByCartHash;
 
     constructor(NirviaRegistry _registry, IERC20Minimal _token, uint64 _disputeWindow, uint64 _returnWindow) {
         registry = _registry;
@@ -163,6 +165,7 @@ contract NirviaEscrow {
         registry.incActive(m.agent);
         registry.incActive(c.merchant);
         orderId = nextOrderId++;
+        orderIdByCartHash[keccak256(cartMsg)] = orderId;
         orders[orderId] = Order({
             buyer: m.buyer,
             agent: m.agent,
