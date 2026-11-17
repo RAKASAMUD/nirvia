@@ -1,6 +1,82 @@
 import { decodeAbiParameters, encodeAbiParameters, keccak256, stringToHex, toHex, type Hex } from "viem";
-import { mandateTuple } from "@/lib/relay/abi";
+import { cartTuple, mandateTuple } from "@/lib/relay/abi";
 import type { MandateDraft } from "@/lib/mandate/schema";
+
+// Bentuk Cart dan ShipClaim di kontrak (NirviaTypes.sol).
+export type Cart = {
+  escrow: Hex;
+  chainId: bigint;
+  merchant: Hex;
+  intentHash: Hex;
+  total: bigint;
+  unitPrice: bigint;
+  qty: number;
+  attributesHash: Hex;
+  shipBy: bigint;
+  cartNonce: Hex;
+};
+
+export type ShipClaim = {
+  orderId: bigint;
+  cartHash: Hex;
+  courier: string;
+  waybill: string;
+  shippedAt: bigint;
+};
+
+const shipClaimTuple = {
+  type: "tuple",
+  components: [
+    { name: "orderId", type: "uint256" },
+    { name: "cartHash", type: "bytes32" },
+    { name: "courier", type: "string" },
+    { name: "waybill", type: "string" },
+    { name: "shippedAt", type: "uint64" },
+  ],
+} as const;
+
+export function buildCart(p: {
+  escrow: Hex;
+  merchant: Hex;
+  intentHash: Hex;
+  total: string;
+  unitPrice: string;
+  qty: number;
+  attributesHash: Hex;
+  shipBy: number;
+  cartNonce: Hex;
+}): Cart {
+  return {
+    escrow: p.escrow,
+    chainId: 9800n,
+    merchant: p.merchant,
+    intentHash: p.intentHash,
+    total: BigInt(p.total),
+    unitPrice: BigInt(p.unitPrice),
+    qty: p.qty,
+    attributesHash: p.attributesHash,
+    shipBy: BigInt(p.shipBy),
+    cartNonce: p.cartNonce,
+  };
+}
+
+export function encodeCart(c: Cart): Hex {
+  return encodeAbiParameters([cartTuple], [c]);
+}
+
+export function decodeCart(bytes: Hex): Cart {
+  const [c] = decodeAbiParameters([cartTuple], bytes);
+  return { ...c, escrow: c.escrow.toLowerCase() as Hex, merchant: c.merchant.toLowerCase() as Hex } as Cart;
+}
+
+export function encodeShipClaim(s: ShipClaim): Hex {
+  return encodeAbiParameters([shipClaimTuple], [s]);
+}
+
+export function decodeShipClaim(bytes: Hex): ShipClaim {
+  const [s] = decodeAbiParameters([shipClaimTuple], bytes);
+  return { ...s } as ShipClaim;
+}
 
 // Bentuk Mandate di kontrak (NirviaTypes.sol). Urutan field sama dengan mandateTuple.
 export type Mandate = {

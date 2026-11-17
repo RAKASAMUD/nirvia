@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toHex, type Hex } from "viem";
 import { generateBuyerKey, signMandate, type BuyerKey } from "@/lib/pq/sign";
-import { loadBuyerKey, saveBuyerKey } from "@/lib/pq/keystore";
+import { loadKey, saveKey, ROOT } from "@/lib/pq/keystore";
 import { buildMandate, encodeMandate, type Mandate } from "@/lib/mandate/encode";
 import { approveCeiling } from "@/lib/mandate/approve";
 import type { MandateDraft } from "@/lib/mandate/schema";
@@ -29,9 +29,9 @@ export default function MandatePage() {
   async function onMakeKey() {
     setKeyError(null);
     try {
-      const existing = await loadBuyerKey();
+      const existing = await loadKey(ROOT);
       const k = existing ?? generateBuyerKey();
-      if (!existing) await saveBuyerKey(k);
+      if (!existing) await saveKey(k, ROOT);
       setKey(k);
     } catch {
       setKeyError("Penyimpanan kunci di browser ini tidak tersedia (mode privat atau data diblokir).");
