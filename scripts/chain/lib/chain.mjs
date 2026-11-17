@@ -29,7 +29,8 @@ export function readEnv() {
 export function saveEnv(key, value) {
   const cur = fs.readFileSync(ENV_PATH, "utf8");
   if (new RegExp(`^${key}=`, "m").test(cur)) throw new Error(`${key} already set`);
-  fs.appendFileSync(ENV_PATH, `${key}=${value}\n`);
+  const sep = cur.length && !cur.endsWith("\n") ? "\n" : "";
+  fs.appendFileSync(ENV_PATH, `${sep}${key}=${value}\n`);
 }
 
 const hex = (u8) => Buffer.from(u8).toString("hex");
@@ -98,6 +99,9 @@ export async function sendEth({ keys, messages, signMode = "hybrid", gasLimit = 
   const qor = keys.cosmos;
   const { accountNumber, sequence } = await getAccount(qor);
   const signer = new sdk.EthNativeSigner(keys, { signMode, rest: REST });
+  // Pesan yang sudah di-encode (mis. MsgConvertCoin) dilewatkan apa adanya. Sisanya lewat registry SDK.
+  const baseEncode = signer.encode;
+  signer.encode = (m) => (ArrayBuffer.isView(m.value) ? { typeUrl: m.typeUrl, value: m.value } : baseEncode(m));
   const signBytesVersion = await signer.resolveSignBytesVersion(CHAIN_ID);
   const fee = { amount: [{ denom: "uqor", amount: String(feeUqor ?? Math.ceil(gasLimit * 0.1 * 1.2) + 1) }], gas: String(gasLimit) };
   const registry = sdk.qorechainRegistry;
@@ -110,7 +114,7 @@ export async function sendEth({ keys, messages, signMode = "hybrid", gasLimit = 
     fee,
     memo,
     signBytesVersion,
-    encodeMessage: (m) => registry.encodeAsAny(m),
+    encodeMessage: (m) => (ArrayBuffer.isView(m.value) ? { typeUrl: m.typeUrl, value: m.value } : registry.encodeAsAny(m)),
   });
   const res = await broadcastAndWait(signed.txRawBytes);
   return { ...res, signBytesVersion, sequenceUsed: String(sequence), signMode };

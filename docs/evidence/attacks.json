@@ -1,0 +1,168 @@
+{
+  "chain": 9800,
+  "contracts": {
+    "NirviaRegistry": "0x2f4f3950f43f3e0ce6ad96e3a1217407ec52238e",
+    "NirviaEscrow": "0xc7bb9211262ed9140632701b726eb5d5fdd1cd64",
+    "NirviaCourt": "0xce9ba2d950d0f25270bf08a8484e568ff5cc6062"
+  },
+  "results": [
+    {
+      "label": "buyer approve escrow 100 fUSD",
+      "role": "BUYER",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0x2617952d61d1e4354e6eaff28f5ac1e4a0722ec11d6daf7be356f7e1e3c2c6b1",
+      "status": "success",
+      "block": 10262936,
+      "sent": true
+    },
+    {
+      "label": "buyer approve court deposit 5 fUSD",
+      "role": "BUYER",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0x27c19053e3173e126537ca37b77fe6a669fc1b8f34e9a72668393e45b47e69a3",
+      "status": "success",
+      "block": 10262938,
+      "sent": true
+    },
+    {
+      "label": "B1 openOrder sukses (baseline) total 40",
+      "role": "AGENTEOA",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0xd406b92115a244e1eb40bc482442796184e30774559a13a5b590afe4506df2c8",
+      "status": "success",
+      "block": 10262940,
+      "sent": true
+    },
+    {
+      "label": "A1 cart melebihi maxTotal mandat",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "ExceedsMaxTotal",
+      "hash": "0xcbafa39c3e48cc99bc3d945565624dc419b86a2cb2a382eafd161746a14c053a",
+      "status": "reverted",
+      "block": 10262942,
+      "sent": true
+    },
+    {
+      "label": "A2 merchant tidak terdaftar di registry",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "InvalidCartSignature",
+      "hash": "0xadd16c8f3af74890ced17b0e99d752fd15c22e7acc83eac32887b8b279e2ef1b",
+      "status": "reverted",
+      "block": 10262944,
+      "sent": true
+    },
+    {
+      "label": "A3 atribut keranjang berbeda dari mandat",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "AttributeMismatch",
+      "hash": "0x7fb0679c9bcf8fec5e502b72dc9e37e467cbe6501ce79e972544a29270f7f393",
+      "status": "reverted",
+      "block": 10262946,
+      "sent": true
+    },
+    {
+      "label": "A4a keranjang lama dipakai untuk mandat lain",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "IntentMismatch",
+      "hash": "0x3e7d872a956d6647b38cdb5367b229429c7f5fa05daa2ecf9182f0ff5103a6d4",
+      "status": "reverted",
+      "block": 10262948,
+      "sent": true
+    },
+    {
+      "label": "A4b nonce keranjang dipakai ulang",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "CartNonceUsed",
+      "hash": "0xf4e12fb07d9c20f8e473c23b80d1f84f30462cae66e1bb7ea12e39b049f91c9b",
+      "status": "reverted",
+      "block": 10262950,
+      "sent": true
+    },
+    {
+      "label": "A6 order melewati bond (outstanding 110 > 100)",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "The contract function \"openOrder\" reverted with the following signature:",
+      "hash": "0x1d94d11cfb3326e2721f1a9d28bfaf0374b85a90ce34afce3b20c256c504da93",
+      "status": "reverted",
+      "block": 10262952,
+      "sent": true
+    },
+    {
+      "label": "A9 keranjang palsu (tanda tangan bukan merchant)",
+      "role": "AGENTEOA",
+      "expectFail": true,
+      "simulated": "InvalidCartSignature",
+      "hash": "0x33d6b9eec91d9ad0381677588d9743ce5e96de747c1ce73491ef6ca80cfb19b4",
+      "status": "reverted",
+      "block": 10262954,
+      "sent": true
+    },
+    {
+      "label": "O2 openOrder untuk uji A7 (shipBy +60 detik)",
+      "role": "AGENTEOA",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0x6299d35ce982ed8df4e4f3e14881678397c39aa12bd3792e61c7d2d19efb68ee",
+      "status": "success",
+      "block": 10262956,
+      "sent": true
+    },
+    {
+      "label": "A7a merchant release tanpa klaim kirim",
+      "role": "MERCHANT",
+      "expectFail": true,
+      "simulated": "NotShipped",
+      "hash": "0xb694448ab3a6cd7838312071f0a1e696a70af3d084aec4b40d12be2b408efc25",
+      "status": "reverted",
+      "block": 10262958,
+      "sent": true
+    },
+    {
+      "label": "A7b refundUnshipped setelah shipBy",
+      "role": "BUYER",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0xa037690acf1793bb82632b87a6c586376455de237ee123cebe89fa0a862acfa4",
+      "status": "success",
+      "block": 10262976,
+      "sent": true
+    },
+    {
+      "label": "klaim kirim merchant tepat waktu (untuk A8)",
+      "role": "MERCHANT",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0xc5c8135f9c9f1e19b86b0713d0ef776bd93fe607f39dd0a8264b931040672097",
+      "status": "success",
+      "block": 10262978,
+      "sent": true
+    },
+    {
+      "label": "A8 sengketa palsu, deposit hangus ke merchant",
+      "role": "BUYER",
+      "expectFail": false,
+      "simulated": null,
+      "hash": "0xf9d57c16ff0178481b1c58ef74a021e75e7184f4ce74fa05d79a4692f8be1f9c",
+      "status": "success",
+      "block": 10262980,
+      "sent": true
+    }
+  ],
+  "summary": {
+    "refundBuyerDelta": "20000000",
+    "depositToMerchantDelta": "5000000",
+    "orders": {
+      "O1": "1",
+      "O2": "2"
+    }
+  }
+}

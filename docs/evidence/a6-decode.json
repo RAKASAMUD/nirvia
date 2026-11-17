@@ -1,0 +1,5 @@
+{
+  "decoded": "BondBelowRequired",
+  "selector": "0xdb4a263a",
+  "note": "simulasi eth_call, tanpa tx; skenario A6 dengan mandat dan keranjang baru"
+}
