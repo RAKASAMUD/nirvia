@@ -34,6 +34,55 @@ Semua tx di bawah dicek di chain (code, status receipt). Skrip ada di `scripts/c
 - D3: `returnWindow` = parameter konstruktor. Produksi 7 hari. Demo testnet 10 menit. Dicatat di README.
 - D11: kalau waktu mepet, urutan pemangkasan: (1) Task 18 tracking kurir, (2) jumlah sampel eval Task 20, (3) Task 7 retur disederhanakan. Belum ada yang dipotong.
 
+## Task 10: A5 merah (temuan keamanan, belum diubah)
+
+**Tx A5:** `B417445E7E67537F40F5D1A67FC1EED3AFAD92232E0A2AF1EBC5B882D207FC9F`, tinggi blok `10257444`, `code 0`, gas 434.494. Agent (ed25519, authenticator `agent-ed25519`) mengirim `MsgExecuteEVM` berisi `transfer(owner, 1)` pada token fUSD `0x81002be9…`. Method `transfer` (`0xa9059cbb`) tidak ada di `allowed_evm_calls`.
+
+**Bukti saldo (read-only, `scripts/chain/verify/a5-evidence.mjs`):**
+
+| Akun | Sebelum (blok 10257443) | Sesudah (blok 10257444) | Delta |
+|---|---|---|---|
+| Agent `0xd5c58fe4…` | 49.999.999 | 49.999.998 | −1 unit |
+| Owner | 190.000.001 | 190.000.002 | +1 unit |
+
+Saldo berpindah. `eth_getLogs` untuk token di blok itu kosong, jadi bukti utama adalah saldo, bukan log Transfer.
+
+**Koreksi klaim awal:** saya sebelumnya menulis "execution-ok" hanya dari aturan skrip (code 0 dan tidak ada event `abstractaccount_execution_failed`). Saya tidak memeriksa saldo. REST untuk tx ini hanya berisi `pqc_verify`, `pqc_hybrid_verify`, `ai_anomaly_check`, `coin_spent`, `coin_received`, `transfer` (biaya), `message`, dan `tx`. Tidak ada event EVM dan tidak ada event `abstractaccount`. Sumber "execution-ok" adalah skrip, bukan bukti on-chain.
+
+**Snapshot rule sebelum setup** (REST mentah, `scripts/chain/out/rules-before-a5-setup.json`):
+`agent-evm`, `per_tx 1.000.000 uqor`, `daily 2.000.000 uqor`, `denom erc20/0x81002be9…` `per_tx 3.000.000`, `daily 5.000.000`, `allowed_evm_calls = [0x5c817A22…/0x3dcbae65 (openOrder spike), 0x81002be9…/0x095ea7b3 (approve)]`, `authenticator_rules = []`.
+
+**Snapshot authenticator** (`scripts/chain/out/authenticators-before-setup.json`): `agent-ed25519` (ed25519, permission `evm`, expiry `1795520988`, `has_spend_rule: false`, tidak revoke). Ada juga `agent-s1` dan `agent-s1-33` (secp256k1, permission `evm`, tidak revoke) dan `probe-send` (ed25519, permission **`send`**, tidak revoke). Authenticator sisa dari S1 ini masih hidup dan harus dicabut sebelum uji akhir.
+
+**Matriks A5 (setelah setup-agent, rule masih punya `erc20/fUSD` di `allowed_denoms`):**
+
+| Kasus | Tx | Outcome | Event / alasan | Delta saldo (agent, owner) |
+|---|---|---|---|---|
+| (a) selector di luar allowlist pada ESCROW (`approve`) | `A917D374FB3862C396C2B3A428BD1B86429A67B91F71DEB820E1E380CCDE2733` | `execution-failed` (code 0) | `authenticator not permitted for this action` | 0, 0 |
+| (b) `transfer` fUSD pada TOKEN | `575E0FCA7B76F0980394062AFB2124A9E5D27AAB05D484698C91EB6C5579DB80` | `execution-ok` | tidak ada event kegagalan | −1, +1 |
+| (c) kontrol: `openOrder` ESCROW (di-allow), argumen dummy | `009394D77B58B04C54443DE0A92121342A53BDECEF2A3B5A12E50B5253C816BF` | `execution-failed` (code 0) | `execution reverted: evm transaction execution failed` (sampai EVM) | 0, 0 |
+
+**Akar masalah (bukan bug chain):** pesan error (a) menyatakan bahwa kunci yang tertaut dengan spending rule boleh memanggil kontrak hanya jika call ada di `allowed_evm_calls`, *atau* token tercantum sebagai `erc20/<addr>` untuk transfer atau approval. `erc20/fUSD` ada di `allowed_denoms` (terbawa dari S1), jadi transfer fUSD lolos. `allowed_evm_calls` tidak pernah menjadi gerbang untuk fUSD. Koreksi: klaim awal "allowlist tidak ditegakkan" salah, dan hasil A5 pra-setup (`B417445E…`) juga dijelaskan oleh config ini.
+
+**Dampak sebelum perbaikan:** agent yang kuncinya bocor bisa memindahkan fUSD milik agent sendiri sampai `denom_limits` (5 fUSD/hari). Dana pembeli tidak di akun agent (escrow menarik dari pembeli), jadi dampaknya terbatas pada saldo agent.
+
+**Keputusan koordinator (disetujui):** hapus `erc20/<fUSD>` dan `denom_limits`-nya dari `allowed_denoms`. Sisakan `uqor` dan `allowed_evm_calls` = `openOrder` escrow. Tidak ada fungsi produksi yang hilang, karena agent tidak memindahkan fUSD (escrow menarik dari pembeli). Hasil yang ditargetkan: (b) `execution-failed` dengan delta 0, (a) tetap gagal, (c) tetap sampai EVM.
+
+**Matriks A5 ulang (setelah rule diperbaiki: `allowed_denoms` = `uqor` saja, `denom_limits` kosong, `allowed_evm_calls` = openOrder escrow; tx setup `916C9B7DA38A55024589E2FB3A71A655F1DEBFE38E463080DED9FF30D2468A49`):**
+
+| Kasus | Tx | Outcome | Event / alasan | Delta saldo (agent, owner) |
+|---|---|---|---|---|
+| (a) selector di luar allowlist pada ESCROW | `FF7E06474A0739CF38DD70A7E77C8D54E7C9E678171C46E8410E6DA431BBDA18` | `execution-failed` (code 0) | `authenticator not permitted for this action` | 0, 0 |
+| (b) `transfer` fUSD pada TOKEN | `EE51F47845369A600A34FAB5C12A084198E4D385A06F8535C7A7C1AEC7ABB1CD` | `execution-failed` (code 0) | `authenticator not permitted for this action` | 0, 0 |
+| (c) kontrol: `openOrder` ESCROW | `EBC97962A819FA61399D75A2EBC6CE6C7DF3B1AEF486A83DA2A60CF4C5DFFA34` | `execution-failed` (code 0) | `execution reverted: evm transaction execution failed` (sampai EVM) | 0, 0 |
+
+Target tercapai: (a) dan (b) gagal tanpa perpindahan saldo, (c) sampai EVM.
+
+**Catatan untuk desain:**
+- Code 0 tidak berarti sukses. Relayer (Task 11) wajib memeriksa outcome dan event eksekusi, dan delta saldo bila relevan.
+- Rule agent tanpa denom token di `allowed_denoms`. Di produksi agent tidak memindahkan fUSD.
+- Authenticator sisa S1 (`probe-send`, permission `send`, belum dicabut) masih hidup. Belum dicabut, menunggu keputusan.
+
 ## Yang belum dicek
 
 - Gas `openOrder` produksi dan pengukuran `spent` (lihat T3-b). Dicek di Task 5, 16, 19. Keputusan koordinator: ukur di Task 5/10 dengan approve dari PEMBELI. Kalau REST tetap tidak punya field `spent`, buktikan lewat perilaku: tx berikutnya yang melewati limit harus ditolak dengan code 5. Angka tidak dipakai.

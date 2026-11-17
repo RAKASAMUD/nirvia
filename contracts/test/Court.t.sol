@@ -41,8 +41,9 @@ contract CourtTest is Test {
         vm.warp(1_700_000_000);
         vm.etch(PQC_VERIFY, type(PqcVerifyMock).runtimeCode);
         token = new MockFUSD();
-        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1);
-        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), 3 days);
+        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1, 1 days);
+        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), 3 days, 7 days);
+        reg.setEscrow(address(escrow));
         court = new NirviaCourt(escrow, reg, IERC20Minimal(address(token)), DEPOSIT, FINE);
         reg.setCourt(address(court));
         escrow.setCourt(address(court));

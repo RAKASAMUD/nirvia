@@ -9,6 +9,7 @@ import {PqcCall} from "./PqcCall.sol";
 // Aturan: nominal ERC-20 dari cart bertanda tangan (R1), tanpa permit (R2), penerima selalu cart.merchant (R3).
 contract NirviaEscrow {
     enum State { None, Open, Shipped, Released, Refunded }
+    enum ReturnStatus { None, Requested, Rejected }
 
     struct Order {
         address buyer;
@@ -21,6 +22,9 @@ contract NirviaEscrow {
         bytes32 intentHash;
         bytes32 cartHash;
         bytes32 shipHash; // keccak256(shipMsg) klaim kirim yang sudah diverifikasi; 0 kalau belum ada klaim
+        bytes32 buyerKeyHash;
+        ReturnStatus returnStatus;
+        uint64 returnedAt; // waktu retur diajukan
         State state;
     }
 
@@ -46,6 +50,16 @@ contract NirviaEscrow {
     error NotShipped();
     error DisputeWindowOpen();
     error ShipWindowOpen();
+    error NotReturnable();
+    error ReturnAlreadyRequested();
+    error InvalidBuyerSignature();
+    error ReturnMismatch();
+    error NotMerchant();
+    error NotBuyer();
+    error NoReturnPending();
+    error ReturnWindowClosed();
+    error ReturnWindowOpen();
+    error ReturnPending();
     error NotDeployer();
     error CourtAlreadySet();
     error OnlyCourt();
@@ -55,10 +69,13 @@ contract NirviaEscrow {
     event ShipClaimSubmitted(uint256 indexed orderId, uint64 shippedAt);
     event Released(uint256 indexed orderId, address indexed merchant, uint256 total);
     event Refunded(uint256 indexed orderId, address indexed buyer, uint256 total);
+    event ReturnRequested(uint256 indexed orderId, uint64 requestedAt);
+    event ReturnRejected(uint256 indexed orderId, bytes32 reasonHash);
 
     NirviaRegistry public immutable registry;
     IERC20Minimal public immutable token;
     uint64 public immutable disputeWindow;
+    uint64 public immutable returnWindow;
     address public immutable deployer;
     address public court; // diset sekali oleh deployer setelah Court di-deploy
     uint256 public nextOrderId = 1;
@@ -68,10 +85,11 @@ contract NirviaEscrow {
     mapping(address => uint256) public outstanding; // agent => total order yang masih terbuka
     mapping(uint256 => Order) internal orders;
 
-    constructor(NirviaRegistry _registry, IERC20Minimal _token, uint64 _disputeWindow) {
+    constructor(NirviaRegistry _registry, IERC20Minimal _token, uint64 _disputeWindow, uint64 _returnWindow) {
         registry = _registry;
         token = _token;
         disputeWindow = _disputeWindow;
+        returnWindow = _returnWindow;
         deployer = msg.sender;
     }
 
@@ -88,7 +106,7 @@ contract NirviaEscrow {
         Order storage o = orders[orderId];
         if (o.state != State.Open && o.state != State.Shipped) revert NotRefundable();
         o.state = State.Refunded;
-        outstanding[o.agent] -= o.total;
+        _settle(o);
         if (!token.transfer(o.buyer, o.total)) revert TransferFailed();
         emit Refunded(orderId, o.buyer, o.total);
     }
@@ -142,6 +160,8 @@ contract NirviaEscrow {
         if (!token.transferFrom(m.buyer, address(this), c.total)) revert TransferFailed();
 
         outstanding[m.agent] += c.total;
+        registry.incActive(m.agent);
+        registry.incActive(c.merchant);
         orderId = nextOrderId++;
         orders[orderId] = Order({
             buyer: m.buyer,
@@ -154,6 +174,9 @@ contract NirviaEscrow {
             intentHash: c.intentHash,
             cartHash: keccak256(cartMsg),
             shipHash: bytes32(0),
+            buyerKeyHash: m.buyerKeyHash,
+            returnStatus: ReturnStatus.None,
+            returnedAt: 0,
             state: State.Open
         });
         emit OrderOpened(orderId, m.buyer, c.merchant, c.total);
@@ -178,9 +201,10 @@ contract NirviaEscrow {
     function release(uint256 orderId) external {
         Order storage o = orders[orderId];
         if (o.state != State.Shipped) revert NotShipped();
+        if (o.returnStatus == ReturnStatus.Requested) revert ReturnPending();
         if (block.timestamp < uint256(o.shippedAt) + disputeWindow) revert DisputeWindowOpen();
         o.state = State.Released;
-        outstanding[o.agent] -= o.total;
+        _settle(o);
         if (!token.transfer(o.merchant, o.total)) revert TransferFailed();
         emit Released(orderId, o.merchant, o.total);
     }
@@ -192,7 +216,59 @@ contract NirviaEscrow {
         if (o.state != State.Open) revert NotOpen();
         if (block.timestamp <= o.shipBy) revert ShipWindowOpen();
         o.state = State.Refunded;
-        outstanding[o.agent] -= o.total;
+        _settle(o);
+        if (!token.transfer(o.buyer, o.total)) revert TransferFailed();
+        emit Refunded(orderId, o.buyer, o.total);
+    }
+
+    // Retur (US-7). Hanya saat dana masih di escrow (state Shipped). Pembeli menandatangani permintaan dengan kunci mandat.
+    // Pesan retur = abi.encode(orderId, cartHash). Hanya satu retur per order.
+    function startReturn(uint256 orderId, bytes calldata returnMsg, bytes calldata returnSig, bytes calldata buyerPk) external {
+        Order storage o = orders[orderId];
+        if (o.state != State.Shipped) revert NotReturnable();
+        if (o.returnStatus != ReturnStatus.None) revert ReturnAlreadyRequested();
+        if (msg.sender != o.buyer) revert NotBuyer();
+        if (keccak256(buyerPk) != o.buyerKeyHash || !PqcCall.verify(buyerPk, returnSig, returnMsg)) {
+            revert InvalidBuyerSignature();
+        }
+        (uint256 id, bytes32 hash) = abi.decode(returnMsg, (uint256, bytes32));
+        if (id != orderId || hash != o.cartHash) revert ReturnMismatch();
+        o.returnStatus = ReturnStatus.Requested;
+        o.returnedAt = uint64(block.timestamp);
+        emit ReturnRequested(orderId, o.returnedAt);
+    }
+
+    // Merchant setuju: dana kembali ke pembeli.
+    function confirmReturn(uint256 orderId) external {
+        Order storage o = orders[orderId];
+        if (msg.sender != o.merchant) revert NotMerchant();
+        if (o.returnStatus != ReturnStatus.Requested) revert NoReturnPending();
+        _refundReturn(orderId, o);
+    }
+
+    // Opsi B: penolakan dicatat on-chain. Dana tidak bergerak, release tetap berjalan. Hanya dalam returnWindow.
+    function rejectReturn(uint256 orderId, bytes32 reasonHash) external {
+        Order storage o = orders[orderId];
+        if (msg.sender != o.merchant) revert NotMerchant();
+        if (o.returnStatus != ReturnStatus.Requested) revert NoReturnPending();
+        if (block.timestamp >= uint256(o.returnedAt) + returnWindow) revert ReturnWindowClosed();
+        o.returnStatus = ReturnStatus.Rejected;
+        emit ReturnRejected(orderId, reasonHash);
+    }
+
+    // Merchant diam sampai returnWindow habis: pembeli mengklaim refund.
+    function claimReturnRefund(uint256 orderId) external {
+        Order storage o = orders[orderId];
+        if (msg.sender != o.buyer) revert NotBuyer();
+        if (o.returnStatus != ReturnStatus.Requested) revert NoReturnPending();
+        if (block.timestamp < uint256(o.returnedAt) + returnWindow) revert ReturnWindowOpen();
+        _refundReturn(orderId, o);
+    }
+
+    function _refundReturn(uint256 orderId, Order storage o) internal {
+        if (o.state != State.Shipped) revert NotRefundable();
+        o.state = State.Refunded;
+        _settle(o);
         if (!token.transfer(o.buyer, o.total)) revert TransferFailed();
         emit Refunded(orderId, o.buyer, o.total);
     }
@@ -203,6 +279,13 @@ contract NirviaEscrow {
 
     function orderOf(uint256 orderId) external view returns (Order memory) {
         return orders[orderId];
+    }
+
+    // Order selesai (release, refund, putusan Court): lepas outstanding agent dan hitungan order aktif agent + merchant.
+    function _settle(Order storage o) internal {
+        outstanding[o.agent] -= o.total;
+        registry.decActive(o.agent);
+        registry.decActive(o.merchant);
     }
 
     function _contains(address[] memory list, address who) internal pure returns (bool) {

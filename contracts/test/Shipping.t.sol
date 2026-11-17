@@ -37,9 +37,10 @@ contract ShippingTest is Test {
         vm.warp(1_700_000_000);
         vm.etch(PQC_VERIFY, type(PqcVerifyMock).runtimeCode);
         token = new MockFUSD();
-        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1);
+        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1, 1 days);
         reg.setCourt(address(0xC0));
-        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), DISPUTE_WINDOW);
+        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), DISPUTE_WINDOW, 7 days);
+        reg.setEscrow(address(escrow));
 
         _party(merchant, hex"11223344", false);
         _party(agent, hex"99aa", true);
@@ -185,5 +186,16 @@ contract ShippingTest is Test {
         bytes memory claim = _shipClaim(99, keccak256("x"), uint64(block.timestamp));
         vm.expectRevert(NirviaEscrow.NotOpen.selector);
         escrow.submitShipClaim(99, claim, sigOk);
+    }
+
+    // Hitungan order aktif (dipakai penarikan bond) naik saat openOrder dan turun saat order selesai.
+    function test_activeOrders_trackOpenAndRelease() public {
+        assertEq(reg.activeOrders(merchant), 1);
+        assertEq(reg.activeOrders(agent), 1);
+        _submitOk(orderId, uint64(block.timestamp));
+        vm.warp(block.timestamp + DISPUTE_WINDOW);
+        escrow.release(orderId);
+        assertEq(reg.activeOrders(merchant), 0);
+        assertEq(reg.activeOrders(agent), 0);
     }
 }

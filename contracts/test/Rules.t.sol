@@ -30,9 +30,10 @@ contract RulesTest is Test {
         vm.warp(1_700_000_000);
         vm.etch(PQC_VERIFY, type(PqcVerifyMock).runtimeCode);
         token = new MockFUSD();
-        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1);
+        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1, 1 days);
         reg.setCourt(address(0xC0));
-        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), 3 days);
+        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), 3 days, 7 days);
+        reg.setEscrow(address(escrow));
 
         _party(merchant, hex"11223344", false);
         _party(agent, hex"99aa", true);

@@ -18,6 +18,11 @@ contract NirviaRegistry {
     error AlreadyRegistered();
     error NotRegistered();
     error SlashExceedsBond();
+    error WithdrawNotReady();
+    error WithdrawExceedsBond();
+    error ActiveOrders();
+    error NotEscrow();
+    error EscrowAlreadySet();
 
     struct Party {
         bool registered;
@@ -31,15 +36,21 @@ contract NirviaRegistry {
     IERC20Minimal public immutable token;
     uint256 public immutable minBond;
     uint256 public immutable k;
+    uint64 public immutable withdrawDelay;
     address public immutable deployer;
     address public court;
+    address public escrow;
 
     mapping(address => Party) internal parties;
+    mapping(address => uint256) public activeOrders; // order terbuka, dihitung oleh escrow (merchant dan agent)
+    mapping(address => uint256) public pendingWithdraw;
+    mapping(address => uint64) public withdrawReadyAt;
 
-    constructor(IERC20Minimal _token, uint256 _minBond, uint256 _k) {
+    constructor(IERC20Minimal _token, uint256 _minBond, uint256 _k, uint64 _withdrawDelay) {
         token = _token;
         minBond = _minBond;
         k = _k;
+        withdrawDelay = _withdrawDelay;
         deployer = msg.sender;
     }
 
@@ -48,6 +59,43 @@ contract NirviaRegistry {
         if (msg.sender != deployer) revert NotDeployer();
         if (court != address(0)) revert CourtAlreadySet();
         court = _court;
+    }
+
+    // Satu kali, oleh deployer. Escrow di-deploy setelah Registry.
+    function setEscrow(address _escrow) external {
+        if (msg.sender != deployer) revert NotDeployer();
+        if (escrow != address(0)) revert EscrowAlreadySet();
+        escrow = _escrow;
+    }
+
+    function incActive(address who) external {
+        if (msg.sender != escrow) revert NotEscrow();
+        activeOrders[who] += 1;
+    }
+
+    function decActive(address who) external {
+        if (msg.sender != escrow) revert NotEscrow();
+        activeOrders[who] -= 1;
+    }
+
+    // Penarikan dua langkah: minta (requestWithdraw), lalu tarik setelah withdrawDelay (withdrawBond).
+    // Penarikan ditolak selama masih ada order aktif.
+    function requestWithdraw(uint256 amount) external {
+        Party storage p = parties[msg.sender];
+        if (!p.registered) revert NotRegistered();
+        if (amount > p.bond) revert WithdrawExceedsBond();
+        pendingWithdraw[msg.sender] = amount;
+        withdrawReadyAt[msg.sender] = uint64(block.timestamp) + withdrawDelay;
+    }
+
+    function withdrawBond() external {
+        Party storage p = parties[msg.sender];
+        uint256 amount = pendingWithdraw[msg.sender];
+        if (amount == 0 || block.timestamp < withdrawReadyAt[msg.sender]) revert WithdrawNotReady();
+        if (activeOrders[msg.sender] != 0) revert ActiveOrders();
+        pendingWithdraw[msg.sender] = 0;
+        p.bond -= amount;
+        require(token.transfer(msg.sender, amount), "transfer");
     }
 
     function registerMerchant(bytes32 handle, bytes32 kemKeyRef, uint256 bond) external {

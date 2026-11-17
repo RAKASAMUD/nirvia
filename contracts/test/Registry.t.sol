@@ -27,7 +27,7 @@ contract RegistryTest is Test {
 
     function setUp() public {
         token = new MockFUSD();
-        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, K);
+        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, K, 1 days);
         reg.setCourt(court);
         token.mint(merchant, 1_000_000_000);
         token.mint(agent, 1_000_000_000);

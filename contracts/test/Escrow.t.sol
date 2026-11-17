@@ -38,9 +38,10 @@ contract EscrowTest is Test {
         vm.etch(PQC_VERIFY, type(PqcVerifyMock).runtimeCode);
 
         token = new MockFUSD();
-        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1);
+        reg = new NirviaRegistry(IERC20Minimal(address(token)), MIN_BOND, 1, 1 days);
         reg.setCourt(court);
-        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), 3 days);
+        escrow = new NirviaEscrow(reg, IERC20Minimal(address(token)), 3 days, 7 days);
+        reg.setEscrow(address(escrow));
 
         _party(merchant, pkMerchant, false);
         _party(otherMerchant, hex"55667788", false);
