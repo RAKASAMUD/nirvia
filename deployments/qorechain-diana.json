@@ -1,0 +1,39 @@
+{
+  "chainId": 9800,
+  "network": "qorechain-diana",
+  "contracts": {
+    "NirviaRegistry": "0x2f4f3950f43f3e0ce6ad96e3a1217407ec52238e",
+    "NirviaEscrow": "0xc7bb9211262ed9140632701b726eb5d5fdd1cd64",
+    "NirviaCourt": "0xce9ba2d950d0f25270bf08a8484e568ff5cc6062"
+  },
+  "txs": {
+    "NirviaRegistry": "0x307aa5741d0024b006184e01989b9e418c9ce2f828012a19a15ad6bf0796089e",
+    "NirviaEscrow": "0x6faff07706bc82e1088305b0f2d51de58faf54b80a1b6402b8507046a119de8f",
+    "NirviaCourt": "0x8dffe55b2edb28b680ebc8f4ee0de4c829011da70f1105cd1b8b0fafff0fbcf3"
+  },
+  "receipts": {
+    "NirviaRegistry": {
+      "status": "success",
+      "block": 10260422,
+      "hasCode": true
+    },
+    "NirviaEscrow": {
+      "status": "success",
+      "block": 10260422,
+      "hasCode": true
+    },
+    "NirviaCourt": {
+      "status": "success",
+      "block": 10260422,
+      "hasCode": true
+    }
+  },
+  "wiring": {
+    "registryEscrow": true,
+    "registryCourt": true,
+    "escrowCourt": true,
+    "minBond": "100000000",
+    "k": "1",
+    "token": "0x97143B771D34ddb9130b807b135Ae675A5a963CA"
+  }
+}
