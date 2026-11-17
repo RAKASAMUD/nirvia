@@ -53,9 +53,7 @@ async function mandateFlow(page: Page, draft: object) {
   await page.getByLabel("Alamat wallet pembeli").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
   await page.getByRole("button", { name: "Tanda tangani mandat" }).click();
   await expect(page.getByTestId("signature-status")).toBeVisible();
-  await page.getByLabel("Alamat qor1 pembeli").fill("qor1jmk2x2j8csx9j0skxr5yngpws6cjqagre3dya8");
-  await page.getByRole("button", { name: "Cek jendela EVM" }).click();
-  await expect(page.getByTestId("window-status")).toContainText("Jendela terbuka");
+  await expect(page.getByTestId("burner-panel")).toBeVisible();
   await page.getByText("Detail teknis: JSON penawaran").click();
   await page.getByLabel("JSON penawaran merchant").fill("{\"cartMsg\":\"0x00\",\"cartSig\":\"0x00\",\"merchantPk\":\"0x00\"}");
   await expect(page.getByTestId("message-badge")).toContainText("Tidak terverifikasi");

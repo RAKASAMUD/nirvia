@@ -18,6 +18,8 @@ out/
 # Foundry
 cache/
 broadcast/
+# Route proksi siaran tx (bukan output Foundry)
+!src/app/api/chain/broadcast/
 
 # Setting lokal Claude Code (jangan dibagikan)
 .claude/settings.local.json

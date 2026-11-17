@@ -3,29 +3,25 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { createPublicClient, http, toHex, type Hex } from "viem";
+import { toHex, type Hex } from "viem";
 import { generateBuyerKey, signMandate, type BuyerKey } from "@/lib/pq/sign";
 import { loadKey, saveKey, ROOT } from "@/lib/pq/keystore";
 import { buildMandate, encodeMandate, type Mandate } from "@/lib/mandate/encode";
-import { approveCeiling } from "@/lib/mandate/approve";
 import type { MandateDraft } from "@/lib/mandate/schema";
 import { verifyMessage } from "@/lib/pq/verify";
 import { MessageBadge } from "@/components/MessageBadge";
+import { BurnerPanel } from "@/components/BurnerPanel";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
-import { qorechainTestnet } from "@/lib/chain/testnet";
-import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
+import { fmtFusd } from "@/lib/chain/txstatus";
 import { decodeCartLink } from "@/lib/format";
 
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const AGENT = process.env.NEXT_PUBLIC_AGENT_EVM as Hex | undefined;
 const FUSD = process.env.NEXT_PUBLIC_FUSD as Hex | undefined;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
-const QOR = /^qor1[0-9a-z]{38,58}$/;
-const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
 
 type Signed = { mandateMsg: Hex; mandateSig: Hex; buyerPk: Hex; sigBytes: number };
-type Win = { live: boolean; expiryHeight: string; remainingBlocks: string; remainingTxs: string; remainingValue: string };
 type Offer = { cartMsg: Hex; cartSig: Hex; merchantPk: Hex };
 
 function MandatePageInner() {
@@ -38,10 +34,6 @@ function MandatePageInner() {
   const [mandate, setMandate] = useState<Mandate | null>(null);
   const [signed, setSigned] = useState<Signed | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [qor, setQor] = useState("");
-  const [win, setWin] = useState<Win | null>(null);
-  const [winError, setWinError] = useState<string | null>(null);
-  const [approve, setApprove] = useState<{ hash: Hex; state: TxState; reason?: string } | null>(null);
   const [offerText, setOfferText] = useState("");
   const [linkInput, setLinkInput] = useState("");
   const [offerVerified, setOfferVerified] = useState<boolean | null>(null);
@@ -70,7 +62,6 @@ function MandatePageInner() {
     setError(null);
     setDraft(null);
     setSigned(null);
-    setWin(null);
     const res = await fetch("/api/agent/parse", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -94,32 +85,6 @@ function MandatePageInner() {
     const sig = signMandate(key.secretKey, hexToBytes(bytes));
     setMandate(m);
     setSigned({ mandateMsg: bytes, mandateSig: toHex(sig), buyerPk: toHex(key.publicKey), sigBytes: sig.length });
-  }
-
-  // Status jendela EVM dibaca server (REST chain tidak mengizinkan CORS).
-  async function onCheckWindow() {
-    setWinError(null);
-    setWin(null);
-    if (!QOR.test(qor)) return setWinError("Isi alamat qor1 akun pembeli (format bech32 chain).");
-    const res = await fetch(`/api/chain/window?addr=${encodeURIComponent(qor)}`);
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) return setWinError(body.error === "CHAIN_UNREACHABLE" ? "Chain tidak bisa dihubungi sekarang. Coba lagi." : "Alamat tidak valid.");
-    setWin(body as Win);
-  }
-
-  async function onApprove() {
-    setError(null);
-    if (!mandate || !FUSD) return setError("Tanda tangani mandat dan isi alamat token dulu.");
-    if (!win?.live) return setError("Jendela EVM belum terbuka. Cek status jendela dulu.");
-    try {
-      const hash = await approveCeiling({ token: FUSD, spender: mandate.escrow, amount: mandate.maxTotal, buyer: mandate.buyer });
-      setApprove({ hash, state: "pending" });
-      const o = await txOutcome(client, hash);
-      setApprove({ hash, state: o.state, reason: o.reason });
-    } catch (e) {
-      const msg = e instanceof Error && e.message === "NO_WALLET" ? "Pasang wallet EVM (mis. MetaMask) untuk menyetujui plafon." : "Approve gagal atau ditolak di wallet.";
-      setError(msg);
-    }
   }
 
   // Penawaran dicek di browser. Tidak terverifikasi = tombol terima nonaktif. Keranjang palsu tetap ditolak kontrak.
@@ -165,7 +130,6 @@ function MandatePageInner() {
     setRelayMsg(`${body.status ?? body.error ?? res.status}${body.reason ? " · " + body.reason : ""}`);
   }
 
-  const approveChip = approve?.state === "ok" ? "chip-ok" : approve?.state === "failed" ? "chip-fail" : "chip-pending";
 
   return (
     <main className="page">
@@ -201,6 +165,7 @@ function MandatePageInner() {
           <label className="label" htmlFor="buyer">Alamat wallet pembeli</label>
           <input id="buyer" aria-label="Alamat wallet pembeli" className="input mono"
             value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
+          <BurnerPanel token={FUSD} spender={ESCROW} amount={mandate?.maxTotal ?? null} onBuyer={(a) => setBuyer(a)} />
           <dl data-testid="draft" className="fields">
             <dt>Plafon total</dt><dd className="mono">{fmtFusd(BigInt(draft.maxTotal))}</dd>
             <dt>Harga satuan maks</dt><dd className="mono">{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
@@ -219,37 +184,7 @@ function MandatePageInner() {
               <p className="notice">Ditandatangani (ML-DSA-87, {signed.sigBytes} byte).</p>
               <p><HashValue value={signed.mandateMsg} label="mandateMsg" /></p>
 
-              <h3 className="label" style={{ margin: "8px 0 0" }}>Sebelum setujui: jendela EVM pembeli</h3>
-              <p className="notice">
-                Testnet QoreChain hanya menerima tx EVM dari akun yang punya jendela otorisasi terbuka. Masukkan alamat qor1 akun pembeli lalu cek.
-                Membuka jendela belum bisa dilakukan dari tombol di halaman ini (lihat catatan di bawah).
-              </p>
-              <label className="label" htmlFor="qor">Alamat qor1 pembeli</label>
-              <input id="qor" aria-label="Alamat qor1 pembeli" className="input mono" value={qor}
-                onChange={(e) => setQor(e.target.value.trim())} placeholder="qor1…" />
-              <div className="actions">
-                <button className="btn" onClick={onCheckWindow}>Cek jendela EVM</button>
-              </div>
-              {winError && <p className="notice notice-error">{winError}</p>}
-              {win && (
-                <p data-testid="window-status" className={`chip ${win.live ? "chip-ok" : "chip-fail"}`}>
-                  {win.live ? `Jendela terbuka · sisa ${win.remainingBlocks} blok, ${win.remainingTxs} tx` : "Jendela tidak terbuka"}
-                </p>
-              )}
-              <p className="notice">Catatan: membuka jendela butuh tx Cosmos yang ditandatangani kunci pembeli. Dilakukan lewat skrip <span className="mono">scripts/chain/attacks/window.mjs</span> sampai ada jalur yang aman di browser.</p>
-
-              <div className="actions">
-                <button className="btn btn-primary" onClick={onApprove} disabled={!win?.live}>Setujui plafon</button>
-              </div>
-              {approve && (
-                <div data-testid="approve-status">
-                  <span className={`chip ${approveChip}`}>
-                    {approve.state === "ok" ? "approve berhasil" : approve.state === "failed" ? "approve gagal" : "approve menunggu"}
-                  </span>
-                  <p style={{ margin: "4px 0 0" }}><HashValue value={approve.hash} label="approve" /></p>
-                  {approve.reason && <p className="notice">{approve.reason}</p>}
-                </div>
-              )}
+              <p className="notice">Setujui plafon fUSD ke escrow lewat wallet burner di atas. Jendela EVM harus terbuka dulu.</p>
             </div>
           )}
         </section>

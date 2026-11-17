@@ -1,0 +1,76 @@
+{
+  "at": "2026-11-17T16:40:29.797Z",
+  "burnerEvm": "0xb1D02c946885c9B68f942Cf308F0f32F245a4AD3",
+  "burnerCosmos": "qor1k8gze9rgshymdru59nes3u8n9uj95jkntym2dd",
+  "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+  "escrow": "0xc7bb9211262ed9140632701b726eb5d5fdd1cd64",
+  "steps": [
+    {
+      "step": "fund-gas",
+      "code": 0,
+      "txhash": "A998F6DAB510C8A2CBA6E0B4B479478951C6F734A1FC94AC5816BC9E1AA24FD3"
+    },
+    {
+      "step": "register-pqc",
+      "code": 0,
+      "txhash": "9954FA7455D62DC9922F50E5746F978FCC326864E1127FD9C00AF963FF6E652B"
+    },
+    {
+      "step": "open-window",
+      "code": 0,
+      "txhash": "8BFA789060E085AFD72B8DCC08E637C9EAA8B91002EDF10C2E1A31113B946FDE",
+      "log": ""
+    },
+    {
+      "step": "window-rest-after-open",
+      "window": {
+        "found": true,
+        "live": true,
+        "opened_height": "10265567",
+        "expiry_height": "10265867",
+        "max_txs": "1",
+        "used_txs": "0",
+        "max_value": "100000",
+        "used_value": "0",
+        "remaining_blocks": "300",
+        "remaining_txs": "1",
+        "remaining_value": "100000",
+        "native_only": false,
+        "allowed_targets": [
+          "0x97143b771d34ddb9130b807b135ae675a5a963ca"
+        ]
+      }
+    },
+    {
+      "step": "approve-1",
+      "txhash": "0x32a7c3d460714d67ed9d1b3a1e161bbed181dcedc6036cf57339823f27e313d7",
+      "status": "success"
+    },
+    {
+      "step": "approve-2-expect-blocked",
+      "error": "Missing or invalid parameters.\nDouble check you have provided the correct parameters.",
+      "details": "failed to broadcast transaction: the EVM authorisation window for qor1k8gze9rgshymdru59nes3u8n9uj95jkntym2dd does not admit this transaction (remaining: 298 blocks, 0 transactions, 60250 uqor; this transaction needs 39750 uqor): EVM authorisation window exhausted: EVM authorisation window exhausted ",
+      "cause": "Missing or invalid parameters.\nDouble check you have provided the correct parameters.\n\nURL: https://evm-testnet.qore.host\nRequest body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8b4822648038502e90edd00851ed99d8d00830493e09497143b771d34ddb9130b807b135ae675a5a963ca80b844095ea7b300000000000000"
+    },
+    {
+      "step": "window-rest-after-approves",
+      "window": {
+        "found": true,
+        "live": false,
+        "opened_height": "10265567",
+        "expiry_height": "10265867",
+        "max_txs": "1",
+        "used_txs": "1",
+        "max_value": "100000",
+        "used_value": "39750",
+        "remaining_blocks": "298",
+        "remaining_txs": "0",
+        "remaining_value": "60250",
+        "native_only": false,
+        "allowed_targets": [
+          "0x97143b771d34ddb9130b807b135ae675a5a963ca"
+        ]
+      }
+    }
+  ]
+}
