@@ -2,10 +2,24 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as parse } from "@/app/api/agent/parse/route";
 import { POST as select } from "@/app/api/agent/select/route";
 
-// Route LLM diuji dengan provider palsu. Tidak ada panggilan jaringan ke LLM sungguhan (uji live ditunda, D14).
+// Route LLM diuji dengan provider palsu dan katalog tetap. Tanpa jaringan ke chain (modul server di-mock).
+const ADDR_A = "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
+vi.mock("@/lib/catalog/active-server", () => ({
+  currentCatalog: async () => ({
+    ok: true,
+    catalog: [{
+      id: "toko-a", merchant: "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", name: "Toko A",
+      items: [
+        { sku: "kaos-M", title: "Kaos M", price: "2000000", attributes: { size: "M", color: "putih" } },
+        { sku: "kaos-L", title: "Kaos L", price: "2000000", attributes: { size: "L", color: "putih" } },
+      ],
+    }],
+  }),
+}));
+
 const validDraft = {
   chainId: 9800, maxTotal: "3000000", maxUnitPrice: "3000000", quantity: 1,
-  merchantAllowlist: [], requiredAttributes: { size: "M" },
+  merchantAllowlist: [ADDR_A], requiredAttributes: { size: "M" },
   deliverBy: 1795000000, expiry: 1794990000, nonce: "0x" + "ab".repeat(32),
 };
 
@@ -24,7 +38,7 @@ describe("LLM tidak tersedia (LLM_PROVIDER=none)", () => {
   });
 
   test("select: 503 LLM_UNAVAILABLE dan tidak ada tx", async () => {
-    const res = await select(req("/api/agent/select", { catalog: [], mandate: validDraft }));
+    const res = await select(req("/api/agent/select", { mandate: validDraft }));
     expect(res.status).toBe(503);
     expect((await res.json()).error).toBe("LLM_UNAVAILABLE");
   });
@@ -40,12 +54,13 @@ describe("dengan provider palsu (LLM_PROVIDER=fake)", () => {
   beforeEach(() => { vi.stubEnv("LLM_PROVIDER", "fake"); });
   afterEach(() => { vi.unstubAllEnvs(); });
 
-  test("parse: keluaran JSON valid jadi draf, belum ditandatangani", async () => {
-    vi.stubEnv("FAKE_LLM_REPLY", JSON.stringify(validDraft));
+  test("parse: pilihan merchant dari katalog jadi draf, alamat dari server, belum ditandatangani", async () => {
+    vi.stubEnv("FAKE_LLM_REPLY", JSON.stringify({ merchantId: "toko-a", maxTotal: "3000000", maxUnitPrice: "3000000", quantity: 1, requiredAttributes: { size: "M" }, deliverDays: 7, expiryHours: 24 }));
     const res = await parse(req("/api/agent/parse", { text: "beli baju M max 3 fUSD" }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.draft).toEqual(validDraft);
+    expect(body.draft.merchantAllowlist).toEqual([ADDR_A]);
+    expect(body.draft.nonce).toMatch(/^0x[0-9a-f]{64}$/);
     expect(body.signed).toBeUndefined();
   });
 
@@ -62,12 +77,12 @@ describe("dengan provider palsu (LLM_PROVIDER=fake)", () => {
     expect(res.status).toBe(422);
   });
 
-  test("select: hanya usulan, tanpa tanda tangan atau tx", async () => {
-    vi.stubEnv("FAKE_LLM_REPLY", JSON.stringify({ merchant: "0x" + "11".repeat(20), total: "2000000", unitPrice: "2000000", qty: 1, attributesHash: "0x" + "22".repeat(32), shipBy: 1794995000, reason: "termurah" }));
-    const res = await select(req("/api/agent/select", { catalog: [{ merchant: "0x" + "11".repeat(20), sku: "baju-M", price: "2000000" }], mandate: validDraft }));
+  test("select: hanya usulan, alamat dari katalog server, tanpa tanda tangan atau tx", async () => {
+    vi.stubEnv("FAKE_LLM_REPLY", JSON.stringify({ merchantId: "toko-a", sku: "kaos-M", reason: "termurah" }));
+    const res = await select(req("/api/agent/select", { mandate: validDraft }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.proposal.merchant).toBe("0x" + "11".repeat(20));
+    expect(body.proposal.merchant).toBe(ADDR_A);
     expect(body.signed).toBeUndefined();
     expect(body.txHash).toBeUndefined();
   });

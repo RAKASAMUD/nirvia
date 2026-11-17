@@ -33,7 +33,7 @@ for (const text of prompts) {
   console.log("parse", r.http, r.ms + "ms", r.body.error ?? "ok");
 }
 if (firstDraft) {
-  const s = await post("/api/agent/select", { catalog: merchants, mandate: firstDraft });
+  const s = await post("/api/agent/select", { mandate: firstDraft });
   results.select = { http: s.http, ms: s.ms, error: s.body.error ?? null, body: s.body };
   console.log("select", s.http, s.ms + "ms", s.body.error ?? "ok");
 } else {
