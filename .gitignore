@@ -26,3 +26,8 @@ broadcast/
 .DS_Store
 Thumbs.db
 *.log
+
+# Playwright
+/test-results/
+/playwright-report/
+*.tsbuildinfo
