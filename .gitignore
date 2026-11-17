@@ -31,3 +31,4 @@ Thumbs.db
 /test-results/
 /playwright-report/
 *.tsbuildinfo
+/38.glb
