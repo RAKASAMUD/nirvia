@@ -1,7 +1,7 @@
 [
   {
-    "merchant": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-    "name": "Toko Demo A (alamat placeholder, diganti saat registrasi merchant di Task 16)",
+    "merchant": "0xDB47B50454C50061a61F2180acA482651478cc5e",
+    "name": "Toko uji (dikelola tim, bukan merchant pilot)",
     "items": [
       {
         "sku": "baju-kaos-M",
@@ -23,20 +23,5 @@
       }
     ],
     "id": "toko-a"
-  },
-  {
-    "merchant": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
-    "name": "Toko Demo B (tidak aktif di registry, tidak boleh tampil)",
-    "items": [
-      {
-        "sku": "sepatu-42",
-        "title": "Sepatu ukuran 42",
-        "price": "5000000",
-        "attributes": {
-          "size": "42"
-        }
-      }
-    ],
-    "id": "toko-b"
   }
 ]

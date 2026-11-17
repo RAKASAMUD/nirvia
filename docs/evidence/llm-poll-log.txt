@@ -1,0 +1,16 @@
+# Log poller parse (docs/evidence). Hanya status HTTP per percobaan, tanpa isi respons.
+# Catatan: poll 4 sampai 12 bernilai 000 (koneksi gagal) karena server port 3200 sudah dihentikan untuk rebuild, bukan karena provider. Status provider sesudah itu tidak tercatat.
+# Sumber: poll-parse.sh, POST /api/agent/parse ke localhost:3200 dengan prompt uji. Respons 422 berarti model menjawab tapi draft tidak lolos skema.
+poll 1: 503
+poll 2: 422
+poll 3: 422
+poll 4: 000
+poll 5: 000
+poll 6: 000
+poll 7: 000
+poll 8: 000
+poll 9: 000
+poll 10: 000
+poll 11: 000
+poll 12: 000
+PROVIDER_STILL_BUSY

@@ -69,7 +69,11 @@ function MandatePageInner() {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(res.status === 503 ? "Agen belum tersedia (LLM belum dikonfigurasi). Tidak ada mandat dibuat." : `Gagal: ${body.error ?? res.status}`);
+      setError(
+        body.error === "LLM_BUSY" ? "Penyedia AI sedang penuh. Coba lagi beberapa menit lagi. Tidak ada mandat dibuat."
+        : res.status === 503 ? "Agen belum tersedia (LLM belum dikonfigurasi). Tidak ada mandat dibuat."
+        : `Gagal: ${body.error ?? res.status}`,
+      );
       return;
     }
     setDraft(body.draft as MandateDraft);

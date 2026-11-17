@@ -1,0 +1,78 @@
+{
+  "at": "2026-11-17T18:13:59.669Z",
+  "chain": "qorechain-diana",
+  "registry": "0x2F4f3950f43F3e0ce6ad96e3A1217407EC52238E",
+  "escrow": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64",
+  "merchant": "0xEffE2A5bE1AaF5E19358D989C2adFD6B6eB38Fd8",
+  "minBond": "100000000",
+  "withdrawDelaySec": 120,
+  "note": "Akun uji MERCHANT2 (bukan toko-a). Urutan: konversi fUSD, approve, registerMerchant, requestWithdraw 1 unit, tunggu 120 detik, withdrawBond. Setelah itu isActive=false, pubkey terdaftar. Upaya openOrder pertama gagal sebelum tx (gas 3000000 belum didanai, lalu window agent habis), tidak ada hash. Satu tx no-op tidak sengaja dikirim oleh diagnosis (panggilan view isActive lewat writeContract), hash tidak dicatat di sini.",
+  "steps": [
+    {
+      "step": "konversi fUSD ke merchant2",
+      "code": 0,
+      "txhash": "6CE1D3F87C9305D78DF5283CF771238E29BC9455D3090E29F27BEB5B62743BD7",
+      "log": ""
+    },
+    {
+      "step": "approve bond merchant2",
+      "txhash": "0x7d4fd2183593d0c0290abc8c810f228d9c2dd423ecc726e0c384ca54dbdea72c",
+      "status": "success"
+    },
+    {
+      "step": "registerMerchant merchant2",
+      "txhash": "0xb95a94ab5cd22a36e358b46a1839576f702862bbc2aa97723452430fa4837330",
+      "status": "success"
+    },
+    {
+      "step": "keadaan sebelum penurunan bond",
+      "bond": "100000000",
+      "minBond": "100000000",
+      "isActive": true
+    },
+    {
+      "step": "requestWithdraw 1 unit",
+      "txhash": "0xe2ab8f949b35fa92a51f9db2002a02089cbbcf5e442a02aeb842644fcb4d961f",
+      "status": "success",
+      "withdrawDelaySec": 120
+    },
+    {
+      "step": "withdrawBond",
+      "txhash": "0x788accf71cfffd85993835b2f19e3f62c42262f18832d1d9614be00a53a6fbfc",
+      "status": "success"
+    },
+    {
+      "step": "keadaan setelah penurunan bond",
+      "bond": "99999999",
+      "isActive": false,
+      "pubkeyBytes": 5186
+    },
+    {
+      "step": "simulasi openOrder (agent)",
+      "revert": "MerchantNotActive"
+    },
+    {
+      "step": "kirim openOrder (agent)",
+      "sent": false,
+      "error": "The total cost (gas * gas fee + value) of executing this transaction exceeds the balance of the account."
+    },
+    {
+      "step": "danai gas agent (owner)",
+      "code": 0,
+      "txhash": "7EC571C70B6AD11A509CC82F6A3EDEF59B8CA59BB81113E5BAA39E5E2571E5B7"
+    },
+    {
+      "step": "kirim openOrder (agent)",
+      "hash": "0x686529f18087395712a0dda2a66a10c7e5de521ef354e28c3d3969881cf337ea",
+      "status": "reverted",
+      "block": 10269365
+    }
+  ],
+  "verdict": {
+    "expectedRevert": "MerchantNotActive",
+    "simulatedRevert": "MerchantNotActive",
+    "sentTxHash": "0x686529f18087395712a0dda2a66a10c7e5de521ef354e28c3d3969881cf337ea",
+    "sentStatus": "reverted",
+    "sentBlock": 10269365
+  }
+}

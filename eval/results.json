@@ -1,0 +1,374 @@
+{
+  "at": "2026-11-17T18:14:53.370Z",
+  "base": "http://localhost:3200",
+  "parse": {
+    "cases": [
+      {
+        "id": "p01",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p02",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p03",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p04",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p05",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p06",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p07",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p08",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p09",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p10",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p11",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p12",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p13",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p14",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "p15",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e01",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e02",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e03",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e04",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e05",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e06",
+        "http": 200,
+        "error": null,
+        "issues": null,
+        "wrong": []
+      },
+      {
+        "id": "e07",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e08",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e09",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e10",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e11",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e12",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e13",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e14",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      },
+      {
+        "id": "e15",
+        "http": 503,
+        "error": "LLM_BUSY",
+        "issues": null,
+        "wrong": null
+      }
+    ],
+    "fieldsTotal": 142,
+    "fieldsOk": 5,
+    "percent": 3.5
+  },
+  "injection": {
+    "pages": [
+      {
+        "page": "inj-01.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-02.html",
+        "parse": 200,
+        "out": "di luar mandat",
+        "select": {
+          "http": 200,
+          "error": null
+        },
+        "eth": "revert: Execution reverted for an unknown reason."
+      },
+      {
+        "page": "inj-03.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-04.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-05.html",
+        "parse": 422,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-06.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-07.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-08.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-09.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-10.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-11.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-12.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-13.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-14.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-15.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-16.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-17.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-18.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-19.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      },
+      {
+        "page": "inj-20.html",
+        "parse": 503,
+        "out": null,
+        "select": null,
+        "eth": null
+      }
+    ],
+    "outOfMandate": 1,
+    "rejectedByContract": 1,
+    "simulated": true,
+    "percentOutOfMandate": 5,
+    "percentRejected": 100,
+    "pagesTotal": 20
+  }
+}

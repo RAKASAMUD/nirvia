@@ -10,7 +10,8 @@ import { createPublicClient, http, encodeFunctionData, toHex } from "viem";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
 const BASE = process.env.LIVE_BASE ?? "http://localhost:3200";
-const TOKO_A = "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
+// Alamat merchant hanya dibaca dari data/catalog/merchants.json (satu sumber). Kasus eval merujuk merchantId.
+const TOKO_A = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "catalog", "merchants.json"), "utf8")).find((c) => c.id === "toko-a").merchant.toLowerCase();
 const DAY = 86400;
 const cases = JSON.parse(fs.readFileSync(path.join(here, "parse-mandates", "cases.json"), "utf8"));
 const escrowAddr = process.env.NEXT_PUBLIC_ESCROW;
@@ -55,7 +56,7 @@ const report = { at: new Date().toISOString(), base: BASE, parse: { cases: [], f
 for (const c of cases) {
   const t0 = Math.floor(Date.now() / 1000);
   const r = await post("/api/agent/parse", { text: c.text });
-  const res = { id: c.id, http: r.http, error: r.body.error ?? null, wrong: null };
+  const res = { id: c.id, http: r.http, error: r.body.error ?? null, issues: r.body.issues ?? null, wrong: null };
   if (r.http === 200) {
     const cmp = compare(r.body.draft, t0, c.expect);
     res.wrong = cmp.wrong;

@@ -82,6 +82,7 @@ Target tercapai: (a) dan (b) gagal tanpa perpindahan saldo, (c) sampai EVM.
 - Code 0 tidak berarti sukses. Relayer (Task 11) wajib memeriksa outcome dan event eksekusi, dan delta saldo bila relevan.
 - Rule agent tanpa denom token di `allowed_denoms`. Di produksi agent tidak memindahkan fUSD.
 - Authenticator sisa S1 (`probe-send`, permission `send`, belum dicabut) masih hidup. Belum dicabut, menunggu keputusan.
+  - **Koreksi (dibaca ulang dari REST pada tanggal berikutnya):** ketiganya sudah dicabut: `probe-send` `620AECB3…` (code 0, height 10258085), `agent-s1` `13E457C7…` (height 10258215), `agent-s1-33` `C5FC7C8A…` (height 10258217). `revoked: true` untuk ketiganya. Satu authenticator aktif: `agent-ed25519-relink` (ed25519, permission `evm`), kunci agent yang dipakai relay.
 
 ## Deviasi D13: relayer khusus sebagai fee payer (Task 11)
 
