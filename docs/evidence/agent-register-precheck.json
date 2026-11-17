@@ -1,0 +1,15 @@
+{
+  "agentEvm": "0xd5c58fe499000f5f03bd74b6997c2f6b7279fd13",
+  "agentCosmos": "qor16hzcleyeqq847qaawjmfjlp0dde8nlgnvx9lzc",
+  "pqcKeyStatus": {
+    "registered": false,
+    "algorithmId": 0,
+    "pubkeyBytes": 0,
+    "possessionProven": false
+  },
+  "pqcAccountRawSnippet": "{\"found\":false,\"account\":null}",
+  "registryIsActive": false,
+  "allowanceToRegistry": "0",
+  "agentFusdBalance": "0",
+  "rulesRaw": "{\"rules\":[{\"id\":\"agent-evm\",\"daily_limit\":\"2000000\",\"per_tx_limit\":\"1000000\",\"allowed_denoms\":[\"uqor\"],\"enabled\":true,\"allowed_evm_calls\":[\"0x5c817A22039D1F3f1FC4f85a7A214aa35AC74C4F/0x3dcbae65\"],\"denom_limits\":[]}],\"authenticator_rules\":[]}"
+}

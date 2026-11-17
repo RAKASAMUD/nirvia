@@ -7,6 +7,8 @@ import { loadKey, saveKey, ROOT } from "@/lib/pq/keystore";
 import { buildMandate, encodeMandate, type Mandate } from "@/lib/mandate/encode";
 import { approveCeiling } from "@/lib/mandate/approve";
 import type { MandateDraft } from "@/lib/mandate/schema";
+import { verifyMessage } from "@/lib/pq/verify";
+import { MessageBadge } from "@/components/MessageBadge";
 
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const AGENT = process.env.NEXT_PUBLIC_AGENT_EVM as Hex | undefined;
@@ -25,6 +27,38 @@ export default function MandatePage() {
   const [signed, setSigned] = useState<Signed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [approveTx, setApproveTx] = useState<string | null>(null);
+  const [offerText, setOfferText] = useState("");
+  const [offerVerified, setOfferVerified] = useState<boolean | null>(null);
+  const [offer, setOffer] = useState<{ cartMsg: Hex; cartSig: Hex } | null>(null);
+  const [relayMsg, setRelayMsg] = useState<string | null>(null);
+
+  // Pesan penawaran dicek di browser. Tidak terverifikasi = tombol terima nonaktif. Keranjang palsu tetap ditolak kontrak.
+  function onOfferChange(text: string) {
+    setOfferText(text);
+    setRelayMsg(null);
+    try {
+      const o = JSON.parse(text) as { cartMsg: Hex; cartSig: Hex; merchantPk: Hex };
+      const ok = verifyMessage(o.merchantPk, o.cartSig, o.cartMsg);
+      setOfferVerified(ok);
+      setOffer(ok ? { cartMsg: o.cartMsg, cartSig: o.cartSig } : null);
+    } catch {
+      setOfferVerified(null);
+      setOffer(null);
+    }
+  }
+
+  // Terima penawaran: kirim mandat bertanda tangan dan keranjang ke route relay. Jumlah dan penerima tidak diambil dari klien.
+  async function onAccept() {
+    if (!signed || !offer) return;
+    setRelayMsg("Mengirim ke relay…");
+    const res = await fetch("/api/relay/open-order", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mandateMsg: signed.mandateMsg, mandateSig: signed.mandateSig, buyerPk: signed.buyerPk, cartMsg: offer.cartMsg, cartSig: offer.cartSig }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setRelayMsg(`${res.status} ${body.status ?? body.error ?? ""}${body.reason ? " · " + body.reason : ""}`);
+  }
 
   async function onMakeKey() {
     setKeyError(null);
@@ -130,6 +164,16 @@ export default function MandatePage() {
           )}
         </section>
       )}
+
+      <section className="space-y-2">
+        <h2 className="font-medium">4. Penawaran dari merchant</h2>
+        <label className="block text-sm" htmlFor="offer">JSON penawaran merchant</label>
+        <textarea id="offer" aria-label="JSON penawaran merchant" className="w-full rounded border p-2 font-mono text-xs" rows={4}
+          value={offerText} onChange={(e) => onOfferChange(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
+        <MessageBadge verified={offerVerified} />
+        <button className="rounded border px-3 py-1 disabled:opacity-40" disabled={!offer || !signed} onClick={onAccept}>Terima penawaran</button>
+        {relayMsg && <p className="break-all text-sm">{relayMsg}</p>}
+      </section>
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </main>
