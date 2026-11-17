@@ -83,6 +83,22 @@ Target tercapai: (a) dan (b) gagal tanpa perpindahan saldo, (c) sampai EVM.
 - Rule agent tanpa denom token di `allowed_denoms`. Di produksi agent tidak memindahkan fUSD.
 - Authenticator sisa S1 (`probe-send`, permission `send`, belum dicabut) masih hidup. Belum dicabut, menunggu keputusan.
 
+## Deviasi D13: relayer khusus sebagai fee payer (Task 11)
+
+**Keputusan koordinator (msg_c488ce7a1a1e):** pilih A (agent sebagai fee payer). Kalau chain tidak mendukung, pakai relayer khusus dengan dana QOR untuk fee, tanpa hak atas akun agent, bukan owner. Catat sebagai deviasi D13.
+
+**Hasil:** chain tidak mendukung agent sebagai fee payer. Dasarnya dari dokumen chain (`developer-guide/account-abstraction.md`, bagian "Spend via a linked key"): *relayer adalah penandatangan dan pembayar fee*, dan *submit tx serta membayar fee (akun berbeda)*. Selain itu, setiap tx Cosmos wajib membawa ko-tanda tangan hybrid ML-DSA-87 (`developer-guide` baris 21). Agent hanya punya ed25519 dan belum punya kunci ML-DSA terdaftar, jadi tidak bisa menandatangani tx. **Ini dasar dokumen, belum diuji langsung di testnet.** Uji langsung (agent sebagai signer) tidak dilakukan karena butuh tx hybrid yang tidak bisa dibentuk dengan kunci agent.
+
+**Fallback yang dipakai:** relayer khusus `qor1kgwvwra8755uudh2qeq5nn002jvjt0yk4wee8h` (EVM `0xB21cC70fA7F529ce36ea064149CDEf549925Bc96`). Kunci di `.env.local` sebagai `RELAYER_PRIVATE_KEY` dan `RELAYER_PQC_SEED` (tidak dicetak). Relayer dibiayai 2 QOR dari owner (tx `29AFBAD2…`), kunci ML-DSA didaftarkan (tx `861D780B…`). Relayer tidak punya hak atas akun agent, dan bukan owner atau deployer.
+
+**Uji fee (tx `CF2A2FB8…`):** relayer menandatangani `MsgExecuteEVM` atas nama agent. Saldo uqor relayer turun `156.001` (fee). Saldo `X_QOR` tidak berubah (delta 0), jadi fee tidak mengurangi limit uqor agent. Outcome `execution-failed` karena EVM revert pada argumen dummy. Ini kontrol, bukan keberhasilan. **Keberhasilan tx (outcome ok) belum terbukti.** Itu perlu kontrak produksi dan dana pembeli, jadi diuji setelah deploy Task 16.
+
+**Dampak:** relayer punya 2 QOR, cukup untuk sekitar 12 tx dengan fee sekitar 0,156 QOR. Dicatat di README (Task 21) sebagai deviasi D13.
+
+**Probe-send dicabut:** tx `620AECB3A43B5AAB3469E87325962DF2E7451F7E40059A12A0CB0F0F864676CE`, `revoked: true` (pembacaan mentah di `scripts/chain/out/authenticators-after-probe-revoke.json`).
+
+**Temuan terbuka:** `agent-s1` dan `agent-s1-33` (secp256k1, permission `evm`, belum dicabut) masih aktif di `X_QOR`. Keduanya sisa S1. Keputusan ada di koordinator.
+
 ## Yang belum dicek
 
 - Gas `openOrder` produksi dan pengukuran `spent` (lihat T3-b). Dicek di Task 5, 16, 19. Keputusan koordinator: ukur di Task 5/10 dengan approve dari PEMBELI. Kalau REST tetap tidak punya field `spent`, buktikan lewat perilaku: tx berikutnya yang melewati limit harus ditolak dengan code 5. Angka tidak dipakai.

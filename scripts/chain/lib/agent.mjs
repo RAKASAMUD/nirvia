@@ -20,8 +20,8 @@ function agentSeed() {
 }
 
 // outcome: tx-rejected (code != 0) | execution-failed (code 0 tapi ada event kegagalan) | execution-ok
-export async function executeAsAgent({ label, to, data, signedGas }) {
-  const keys = ownerKeys();
+// keys = penandatangan tx (relayer). Default: owner (dipakai sebelum relayer khusus ada).
+export async function executeAsAgent({ label, to, data, signedGas, keys = ownerKeys() }) {
   const seed = agentSeed();
   const pub32 = ed25519.getPublicKey(seed);
   const dataBytes = hexToBytes(data);
