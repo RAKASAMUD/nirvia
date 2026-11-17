@@ -1,0 +1,23 @@
+{
+  "browserVersion": "148.0.7778.96",
+  "consoleErrors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "runtime": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.0.0 Safari/537.36",
+    "crossOriginIsolated": false
+  },
+  "keygenMs": 21.7,
+  "pubkeyLen": 2592,
+  "secretKeyLen": 4896,
+  "signMs": 10.8,
+  "sigLen": 4627,
+  "deterministic": true,
+  "hedgedDiffers": true,
+  "verifyOk": true,
+  "verifyMs": 3.9,
+  "verifyHedgedOk": true,
+  "verifyWrongMsg": false,
+  "verifyTamperedSig": false,
+  "verifyWrongKey": false
+}

@@ -1,0 +1,28 @@
+# Env dan secret
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+keystore/
+secrets/
+
+# Dependensi dan build Next.js
+node_modules/
+.next/
+out/
+
+# Foundry
+cache/
+broadcast/
+
+# Setting lokal Claude Code (jangan dibagikan)
+.claude/settings.local.json
+
+# OS dan editor
+.DS_Store
+Thumbs.db
+*.log

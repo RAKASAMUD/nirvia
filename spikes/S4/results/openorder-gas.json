@@ -1,0 +1,29 @@
+{
+  "chainId": 9800,
+  "escrow": "0x5c817A22039D1F3f1FC4f85a7A214aa35AC74C4F",
+  "token": "0x81002be9d3161cDe8c99dFB141931A2CEc495B3e",
+  "buyer": "0x96ECA32a47c40c593E1630E849a02e86b1207503",
+  "steps": [
+    {
+      "label": "approve escrow",
+      "hash": "0x9921626ca5c69dcef725ccc38a2b02fc58cdb40c06f99a6a74dbe2aaa8898238",
+      "status": "success",
+      "gasUsed": "26216",
+      "estimateGas": "26216"
+    },
+    {
+      "label": "openOrder (2 ML-DSA-87 sigs)",
+      "hash": "0xa1fc9b7af9d8a7d445f87fd82756c3155bec87bc38d3f40e2ab711703017ca80",
+      "status": "success",
+      "gasUsed": "520359",
+      "estimateGas": "615800"
+    },
+    {
+      "label": "openOrder with tampered cart (expect revert)",
+      "error": "Execution reverted for an unknown reason.",
+      "errorName": null
+    }
+  ],
+  "calldataBytes": 15332,
+  "balanceOfEscrow": "10000000"
+}

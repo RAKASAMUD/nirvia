@@ -1,0 +1,17 @@
+{
+  "name": "nirvia-spike-s2",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=esm --platform=browser --outfile=public/app.js",
+    "test:browser": "node test/browser-check.mjs"
+  },
+  "dependencies": {
+    "@qorechain/qoresign": "0.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5",
+    "playwright": "1.52.0"
+  }
+}

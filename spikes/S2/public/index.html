@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>S2 ML-DSA-87 in browser</title></head>
+<body><h1>S2: ML-DSA-87 di browser</h1><pre id="out">running...</pre>
+<script type="module" src="./app.js"></script>
+<script type="module">
+  // Show result after the module has run.
+  const wait = setInterval(() => { if (window.S2_DONE) { clearInterval(wait); document.getElementById('out').textContent = JSON.stringify(window.S2_RESULT, null, 2); } }, 50);
+</script></body></html>

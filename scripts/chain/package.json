@@ -1,0 +1,11 @@
+{
+  "name": "nirvia-chain-scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "2.21.1"
+  }
+}
