@@ -9,10 +9,10 @@ const testEnv = {
 
 export default defineConfig({
   testDir: "e2e",
-  use: { baseURL: "http://localhost:3000" },
+  use: { baseURL: "http://localhost:3100" },
   webServer: {
-    command: "npm run dev -- -p 3000",
-    url: "http://localhost:3000",
+    command: "npm run build && npm run start -- -p 3100",
+    url: "http://localhost:3100",
     reuseExistingServer: true,
     timeout: 120_000,
     env: { ...process.env, ...testEnv } as Record<string, string>,

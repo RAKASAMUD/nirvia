@@ -1,49 +1,269 @@
+/* Nirvia: buku besar. Kertas dingin, tinta gelap, hijau verdigris untuk status sah. Mono untuk hash dan angka. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #eef2f3;
+  --card: #ffffff;
+  --ink: #0e2630;
+  --muted: #4d6370;
+  --line: #c9d5da;
+  --verdigris: #1b6f65;
+  --pending: #8a5a00;
+  --fail: #a3272a;
+  --focus: #1b6f65;
+  --radius: 6px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html {
-  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-html,
 body {
-  max-width: 100vw;
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  line-height: 1.5;
   overflow-x: hidden;
 }
 
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+input,
+textarea,
+select {
+  font-size: 16px;
+  font-family: inherit;
 }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Halaman */
+.page {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px calc(40px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 16px;
+}
+
+.eyebrow {
   margin: 0;
+  font: 500 12px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+.title {
+  margin: 0;
+  font-size: clamp(26px, 6vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+.lede {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Kartu seperti lembar buku besar */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card > * {
+  min-width: 0;
+}
+
+/* Formulir */
+.label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.mono,
+.hash {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* Tombol: minimal 44px untuk sentuh */
+.btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Daftar field: satu kolom di telepon, dua kolom di layar lebar */
+.fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.fields dt {
+  color: var(--muted);
+}
+
+.fields dd {
+  margin: 0 0 6px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .fields {
+    grid-template-columns: minmax(160px, max-content) 1fr;
+  }
+  .fields dd {
+    margin: 0;
+  }
+}
+
+/* Status: stempel kecil dengan label mono */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 500 12px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.chip-ok {
+  color: var(--verdigris);
+}
+
+.chip-pending {
+  color: var(--pending);
+}
+
+.chip-fail {
+  color: var(--fail);
+}
+
+.notice {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.notice-warn {
+  color: var(--pending);
+}
+
+.notice-error {
+  color: var(--fail);
+}
+
+/* Langkah beruntun di beranda */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.steps li::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  font: 500 13px/1.2 var(--font-mono), monospace;
+  color: var(--verdigris);
+  padding-top: 2px;
+}
+
+.steps strong {
+  display: block;
+  font-weight: 600;
+}
+
+.links {
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .links {
+    grid-template-columns: 1fr 1fr;
   }
 }

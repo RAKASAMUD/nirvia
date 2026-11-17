@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { toHex, type Hex } from "viem";
+import Link from "next/link";
+import { createPublicClient, http, toHex, type Hex } from "viem";
 import { generateBuyerKey, signMandate, type BuyerKey } from "@/lib/pq/sign";
 import { loadKey, saveKey, ROOT } from "@/lib/pq/keystore";
 import { buildMandate, encodeMandate, type Mandate } from "@/lib/mandate/encode";
@@ -9,11 +10,14 @@ import { approveCeiling } from "@/lib/mandate/approve";
 import type { MandateDraft } from "@/lib/mandate/schema";
 import { verifyMessage } from "@/lib/pq/verify";
 import { MessageBadge } from "@/components/MessageBadge";
+import { qorechainTestnet } from "@/lib/chain/testnet";
+import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
 
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const AGENT = process.env.NEXT_PUBLIC_AGENT_EVM as Hex | undefined;
 const FUSD = process.env.NEXT_PUBLIC_FUSD as Hex | undefined;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
 
 type Signed = { mandateMsg: Hex; mandateSig: Hex; buyerPk: Hex; sigBytes: number };
 
@@ -26,39 +30,11 @@ export default function MandatePage() {
   const [mandate, setMandate] = useState<Mandate | null>(null);
   const [signed, setSigned] = useState<Signed | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [approveTx, setApproveTx] = useState<string | null>(null);
+  const [approve, setApprove] = useState<{ hash: Hex; state: TxState; reason?: string } | null>(null);
   const [offerText, setOfferText] = useState("");
   const [offerVerified, setOfferVerified] = useState<boolean | null>(null);
   const [offer, setOffer] = useState<{ cartMsg: Hex; cartSig: Hex } | null>(null);
   const [relayMsg, setRelayMsg] = useState<string | null>(null);
-
-  // Pesan penawaran dicek di browser. Tidak terverifikasi = tombol terima nonaktif. Keranjang palsu tetap ditolak kontrak.
-  function onOfferChange(text: string) {
-    setOfferText(text);
-    setRelayMsg(null);
-    try {
-      const o = JSON.parse(text) as { cartMsg: Hex; cartSig: Hex; merchantPk: Hex };
-      const ok = verifyMessage(o.merchantPk, o.cartSig, o.cartMsg);
-      setOfferVerified(ok);
-      setOffer(ok ? { cartMsg: o.cartMsg, cartSig: o.cartSig } : null);
-    } catch {
-      setOfferVerified(null);
-      setOffer(null);
-    }
-  }
-
-  // Terima penawaran: kirim mandat bertanda tangan dan keranjang ke route relay. Jumlah dan penerima tidak diambil dari klien.
-  async function onAccept() {
-    if (!signed || !offer) return;
-    setRelayMsg("Mengirim ke relay…");
-    const res = await fetch("/api/relay/open-order", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mandateMsg: signed.mandateMsg, mandateSig: signed.mandateSig, buyerPk: signed.buyerPk, cartMsg: offer.cartMsg, cartSig: offer.cartSig }),
-    });
-    const body = await res.json().catch(() => ({}));
-    setRelayMsg(`${res.status} ${body.status ?? body.error ?? ""}${body.reason ? " · " + body.reason : ""}`);
-  }
 
   async function onMakeKey() {
     setKeyError(null);
@@ -105,77 +81,135 @@ export default function MandatePage() {
     setError(null);
     if (!mandate || !FUSD) return setError("Tanda tangani mandat dan isi alamat token dulu.");
     try {
-      const tx = await approveCeiling({ token: FUSD, spender: mandate.escrow, amount: mandate.maxTotal, buyer: mandate.buyer });
-      setApproveTx(tx);
+      const hash = await approveCeiling({ token: FUSD, spender: mandate.escrow, amount: mandate.maxTotal, buyer: mandate.buyer });
+      setApprove({ hash, state: "pending" });
+      const o = await txOutcome(client, hash);
+      setApprove({ hash, state: o.state, reason: o.reason });
     } catch (e) {
-      const msg = e instanceof Error && e.message === "NO_WALLET" ? "Pasang wallet EVM (mis. MetaMask) untuk menyetujui plafon." : "Approve gagal atau ditolak.";
+      const msg = e instanceof Error && e.message === "NO_WALLET" ? "Pasang wallet EVM (mis. MetaMask) untuk menyetujui plafon." : "Approve gagal atau ditolak di wallet.";
       setError(msg);
     }
   }
 
-  return (
-    <main className="mx-auto max-w-2xl space-y-6 p-4">
-      <h1 className="text-2xl font-semibold">Mandat belanja</h1>
+  // Penawaran dicek di browser. Tidak terverifikasi = tombol terima nonaktif. Keranjang palsu tetap ditolak kontrak.
+  function onOfferChange(text: string) {
+    setOfferText(text);
+    setRelayMsg(null);
+    try {
+      const o = JSON.parse(text) as { cartMsg: Hex; cartSig: Hex; merchantPk: Hex };
+      const ok = verifyMessage(o.merchantPk, o.cartSig, o.cartMsg);
+      setOfferVerified(ok);
+      setOffer(ok ? { cartMsg: o.cartMsg, cartSig: o.cartSig } : null);
+    } catch {
+      setOfferVerified(null);
+      setOffer(null);
+    }
+  }
 
-      <section className="space-y-2">
-        <h2 className="font-medium">1. Kunci pembeli (ML-DSA-87)</h2>
-        <button className="rounded border px-3 py-1" onClick={onMakeKey}>Buat kunci</button>
-        {key && <p data-testid="key-status" className="text-sm">Kunci tersimpan di browser ini.</p>}
-        {keyError && <p className="text-sm text-red-600">{keyError}</p>}
-        <p className="text-xs text-neutral-500">
-          Peringatan MVP: kunci privat disimpan di IndexedDB browser ini. Kalau data situs dihapus, kunci hilang.
-          Kunci tidak pernah dikirim ke server.
+  // Jumlah dan penerima tidak diambil dari klien. Kirim hanya pesan bertanda tangan.
+  async function onAccept() {
+    if (!signed || !offer) return;
+    setRelayMsg("Mengirim ke relay…");
+    const res = await fetch("/api/relay/open-order", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mandateMsg: signed.mandateMsg, mandateSig: signed.mandateSig, buyerPk: signed.buyerPk, cartMsg: offer.cartMsg, cartSig: offer.cartSig }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setRelayMsg(`${body.status ?? body.error ?? res.status}${body.reason ? " · " + body.reason : ""}`);
+  }
+
+  const approveChip = approve?.state === "ok" ? "chip-ok" : approve?.state === "failed" ? "chip-fail" : "chip-pending";
+
+  return (
+    <main className="page">
+      <p className="eyebrow">Mandat belanja</p>
+      <h1 className="title">Tetapkan batas, lalu setujui</h1>
+      <p className="lede">Kunci dibuat di browser ini. Tidak ada yang dikirim ke server kecuali pesan yang sudah ditandatangani.</p>
+
+      <section className="card" aria-labelledby="s1">
+        <h2 id="s1">1. Kunci pembeli (ML-DSA-87)</h2>
+        <div className="actions">
+          <button className="btn" onClick={onMakeKey}>Buat kunci</button>
+        </div>
+        {key && <p data-testid="key-status" className="notice">Kunci tersimpan di browser ini.</p>}
+        {keyError && <p className="notice notice-error">{keyError}</p>}
+        <p className="notice notice-warn">
+          Peringatan MVP: kunci privat disimpan di IndexedDB browser ini. Kalau data situs dihapus, kunci hilang. Kunci tidak pernah dikirim ke server.
         </p>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-medium">2. Perintah belanja</h2>
-        <label className="block text-sm" htmlFor="prompt">Perintah belanja</label>
-        <textarea id="prompt" aria-label="Perintah belanja" className="w-full rounded border p-2" rows={3}
+      <section className="card" aria-labelledby="s2">
+        <h2 id="s2">2. Perintah belanja</h2>
+        <label className="label" htmlFor="prompt">Perintah belanja</label>
+        <textarea id="prompt" aria-label="Perintah belanja" className="textarea" rows={3}
           value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-        <button className="rounded border px-3 py-1" onClick={onTranslate}>Terjemahkan</button>
+        <div className="actions">
+          <button className="btn" onClick={onTranslate}>Terjemahkan</button>
+        </div>
       </section>
 
       {draft && (
-        <section className="space-y-2">
-          <h2 className="font-medium">3. Periksa semua field sebelum tanda tangan</h2>
-          <label className="block text-sm" htmlFor="buyer">Alamat wallet pembeli</label>
-          <input id="buyer" aria-label="Alamat wallet pembeli" className="w-full rounded border p-2 font-mono text-sm"
+        <section className="card" aria-labelledby="s3">
+          <h2 id="s3">3. Periksa semua field sebelum tanda tangan</h2>
+          <label className="label" htmlFor="buyer">Alamat wallet pembeli</label>
+          <input id="buyer" aria-label="Alamat wallet pembeli" className="input mono"
             value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
-          <dl data-testid="draft" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dl data-testid="draft" className="fields">
             <dt>Chain</dt><dd>{draft.chainId}</dd>
-            <dt>Plafon total (satuan dasar)</dt><dd className="font-mono">{draft.maxTotal}</dd>
-            <dt>Harga satuan maks</dt><dd className="font-mono">{draft.maxUnitPrice}</dd>
+            <dt>Plafon total</dt><dd className="mono">{fmtFusd(BigInt(draft.maxTotal))} <span className="notice">({draft.maxTotal} satuan dasar)</span></dd>
+            <dt>Harga satuan maks</dt><dd className="mono">{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
             <dt>Jumlah</dt><dd>{draft.quantity}</dd>
-            <dt>Merchant yang diizinkan</dt><dd className="break-all font-mono">{draft.merchantAllowlist.join(", ") || "semua (kosong)"}</dd>
+            <dt>Merchant yang diizinkan</dt><dd className="hash">{draft.merchantAllowlist.join(", ") || "semua (kosong)"}</dd>
             <dt>Atribut wajib</dt><dd>{Object.entries(draft.requiredAttributes).map(([k, v]) => `${k}=${v}`).join(", ") || "-"}</dd>
-            <dt>Kirim paling lambat (unix)</dt><dd>{draft.deliverBy}</dd>
-            <dt>Kedaluwarsa (unix)</dt><dd>{draft.expiry}</dd>
-            <dt>Nonce</dt><dd className="break-all font-mono text-xs">{draft.nonce}</dd>
+            <dt>Kirim paling lambat (unix)</dt><dd className="mono">{draft.deliverBy}</dd>
+            <dt>Kedaluwarsa (unix)</dt><dd className="mono">{draft.expiry}</dd>
+            <dt>Nonce</dt><dd className="hash">{draft.nonce}</dd>
           </dl>
-          <button className="rounded border px-3 py-1" onClick={onSign}>Tanda tangani mandat</button>
+          <div className="actions">
+            <button className="btn" onClick={onSign}>Tanda tangani mandat</button>
+          </div>
           {signed && (
-            <div data-testid="signature-status" className="space-y-1 text-sm">
-              <p>Ditandatangani (ML-DSA-87, {signed.sigBytes} byte).</p>
-              <p className="break-all font-mono text-xs">mandateMsg: {signed.mandateMsg.slice(0, 66)}…</p>
-              <button className="rounded border px-3 py-1" onClick={onApprove}>Setujui plafon</button>
-              {approveTx && <p className="break-all font-mono text-xs">approve tx: {approveTx}</p>}
+            <div data-testid="signature-status" className="card" style={{ padding: 12 }}>
+              <p className="notice">Ditandatangani (ML-DSA-87, {signed.sigBytes} byte).</p>
+              <p className="hash">mandateMsg: {signed.mandateMsg.slice(0, 66)}…</p>
+              <h3 className="label" style={{ margin: "8px 0 0" }}>Sebelum setujui: buka jendela EVM pembeli</h3>
+              <p className="notice">
+                Testnet QoreChain menolak tx EVM dari akun yang tidak punya jendela otorisasi terbuka
+                (&quot;no open EVM authorisation window&quot;). Jendela dibuka lewat tx Cosmos yang ditandatangani kunci pembeli,
+                misalnya dengan skrip <span className="mono">scripts/chain/attacks/window.mjs</span>. Buka jendela dulu, baru setujui.
+              </p>
+              <div className="actions">
+                <button className="btn btn-primary" onClick={onApprove}>Setujui plafon</button>
+              </div>
+              {approve && (
+                <div data-testid="approve-status">
+                  <span className={`chip ${approveChip}`}>
+                    {approve.state === "ok" ? "approve berhasil" : approve.state === "failed" ? "approve gagal" : "approve menunggu"}
+                  </span>
+                  <p className="hash" style={{ margin: "4px 0 0" }}>{approve.hash}</p>
+                  {approve.reason && <p className="notice">{approve.reason}</p>}
+                </div>
+              )}
             </div>
           )}
         </section>
       )}
 
-      <section className="space-y-2">
-        <h2 className="font-medium">4. Penawaran dari merchant</h2>
-        <label className="block text-sm" htmlFor="offer">JSON penawaran merchant</label>
-        <textarea id="offer" aria-label="JSON penawaran merchant" className="w-full rounded border p-2 font-mono text-xs" rows={4}
+      <section className="card" aria-labelledby="s4">
+        <h2 id="s4">4. Penawaran dari merchant</h2>
+        <label className="label" htmlFor="offer">JSON penawaran merchant</label>
+        <textarea id="offer" aria-label="JSON penawaran merchant" className="textarea mono" rows={4}
           value={offerText} onChange={(e) => onOfferChange(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
         <MessageBadge verified={offerVerified} />
-        <button className="rounded border px-3 py-1 disabled:opacity-40" disabled={!offer || !signed} onClick={onAccept}>Terima penawaran</button>
-        {relayMsg && <p className="break-all text-sm">{relayMsg}</p>}
+        <div className="actions">
+          <button className="btn btn-primary" disabled={!offer || !signed} onClick={onAccept}>Terima penawaran</button>
+        </div>
+        {relayMsg && <p role="status" className="notice hash">{relayMsg}</p>}
+        <Link className="notice" href="/">Kembali ke beranda</Link>
       </section>
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="notice notice-error">{error}</p>}
     </main>
   );
 }

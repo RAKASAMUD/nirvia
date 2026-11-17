@@ -1,69 +1,47 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="page">
+      <p className="eyebrow">Testnet QoreChain · fUSD bernilai nol</p>
+      <h1 className="title">Nirvia: dana ditahan sampai barang terbukti dikirim</h1>
+      <p className="lede">
+        Rekening bersama untuk belanja oleh AI agent. Pembeli menandatangani batas belanja, merchant menandatangani keranjang,
+        dan dana tetap di escrow sampai kirim tercatat. Sengketa diputus oleh kontrak, bukan oleh AI.
+      </p>
+
+      <section className="card" aria-labelledby="flow">
+        <h2 id="flow">Alurnya</h2>
+        <ol className="steps">
+          <li>
+            <div>
+              <strong>Pembeli menetapkan mandat</strong>
+              <span className="lede">Plafon, merchant yang diizinkan, dan batas waktu. Ditandatangani ML-DSA-87 di browser.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Merchant menandatangani keranjang</strong>
+              <span className="lede">Harga dan atribut barang. Pembeli memeriksa tanda tangannya sebelum menerima.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Escrow menahan dana</strong>
+              <span className="lede">Dana cair ke merchant setelah kirim tercatat. Kalau tidak kirim, dana kembali ke pembeli.</span>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <nav className="links" aria-label="Pilih peran">
+        <Link className="btn btn-primary" href="/mandate">Saya pembeli: buat mandat</Link>
+        <Link className="btn" href="/dashboard">Saya merchant: buka dasbor</Link>
+      </nav>
+
+      <p className="notice">
+        Ini versi testnet. Tidak ada uang sungguhan. Kunci privat disimpan di browser ini, bukan di server.
+      </p>
+    </main>
   );
 }

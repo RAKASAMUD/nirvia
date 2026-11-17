@@ -44,7 +44,7 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
   const secretHex = Buffer.from(secretSlice).toString("hex");
   expect(secretHex.length).toBe(128);
 
-  await page.getByLabel("Perintah belanja").fill("Beli kaos ukuran M, maksimal 3 fUSD");
+  await page.getByRole("textbox", { name: "Perintah belanja" }).fill("Beli kaos ukuran M, maksimal 3 fUSD");
   await page.getByRole("button", { name: "Terjemahkan" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
 
