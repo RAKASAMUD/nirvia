@@ -26,3 +26,8 @@ export function fmtFusd(units: bigint): string {
   const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${neg ? "-" : ""}${grouped}${frac ? "," + frac : ""} fUSD`;
 }
+
+// Angka saja tanpa satuan, untuk tampilan yang menulis "fUSD" di sebelahnya.
+export function fmtFusdNumber(units: bigint): string {
+  return fmtFusd(units).replace(/ fUSD$/, "");
+}

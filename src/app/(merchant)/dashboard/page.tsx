@@ -8,7 +8,7 @@ import { buildCart, encodeCart, encodeShipClaim, attributesHashOf } from "@/lib/
 import { connectWallet, sendViaWallet } from "@/lib/chain/wallet";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { approveCeiling } from "@/lib/mandate/approve";
-import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
+import { txOutcome, fmtFusd, fmtFusdNumber, type TxState } from "@/lib/chain/txstatus";
 import { encodeCartLink, parseFusdInput, shortHex } from "@/lib/format";
 import { HashValue } from "@/components/HashValue";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
@@ -205,7 +205,7 @@ export default function MerchantDashboard() {
             <div className={s.bondCard} data-testid="reg-status">
               <p className={s.bondLabel}>Your bond</p>
               <p className={s.bondNum}>
-                <span>{fmtFusd(status.bond)}</span>
+                <span>{fmtFusdNumber(status.bond)}</span>
                 <span className={s.unit}>fUSD</span>
               </p>
               <p className={s.bondCaption}>Covers fines if you lose a dispute</p>
@@ -253,7 +253,7 @@ export default function MerchantDashboard() {
               </div>
               {status && (
                 <dl className={s.fields}>
-                  <dt>Minimum bond</dt><dd className={s.mono}>{fmtFusd(status.minBond)} fUSD</dd>
+                  <dt>Minimum bond</dt><dd className={s.mono}>{fmtFusd(status.minBond)}</dd>
                   <dt>PQC key ownership</dt><dd>{status.possession ? "proven" : "not proven"}</dd>
                 </dl>
               )}

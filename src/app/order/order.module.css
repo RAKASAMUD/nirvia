@@ -1,0 +1,342 @@
+/* Order status (ui-spec: Order). Presentation only. */
+
+.page {
+  width: min(1240px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 112px 0 64px;
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 861px) {
+  .page {
+    width: min(1240px, calc(100% - 80px));
+  }
+}
+
+.intro {
+  display: grid;
+  gap: 6px;
+}
+
+.eyebrow {
+  margin: 0;
+  font: 400 18px/1 var(--font-mono), monospace;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.amount {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 700 clamp(56px, 8vw, 104px)/1 var(--font-figures), sans-serif;
+  color: var(--ink);
+}
+
+.unit {
+  font: 600 clamp(24px, 3vw, 36px)/1 var(--font-figures), sans-serif;
+}
+
+.accent {
+  margin: 0;
+  font: 400 clamp(36px, 4.4vw, 56px)/1.05 var(--font-mono), monospace;
+  color: var(--green);
+}
+
+.h1 {
+  margin: 8px 0 0;
+  font: 700 clamp(40px, 5vw, 60px)/1.05 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.lede {
+  margin: 0;
+  font: 400 17px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+  max-width: 620px;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 2px solid var(--green);
+  min-width: 0;
+}
+
+.h2 {
+  margin: 0;
+  font: 700 22px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.h3 {
+  margin: 0;
+  font: 700 20px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.label {
+  font: 400 18px/1.2 var(--font-mono), monospace;
+  color: var(--ink-dim);
+}
+
+.field {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--green);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+}
+
+.field:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono), monospace;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.notice {
+  margin: 0;
+  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.noticeError {
+  margin: 0;
+  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  color: var(--warn-text);
+  overflow-wrap: anywhere;
+}
+
+.stateRow {
+  display: flex;
+}
+
+/* Linimasa 5 tahap */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 861px) {
+  .timeline {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: #ffffffb8;
+  color: var(--ink-faint);
+}
+
+.stageDone {
+  border-color: var(--green);
+  color: var(--ink);
+}
+
+.stageDot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  font: 700 14px/1 var(--font-sans), sans-serif;
+  grid-row: span 2;
+}
+
+.stageDone .stageDot {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.stageTitle {
+  font: 600 16px/1.2 var(--font-sans), sans-serif;
+}
+
+.stageDetail {
+  grid-column: 2;
+  font: 400 16px/1.3 var(--font-mono), monospace;
+  overflow-wrap: anywhere;
+}
+
+/* Dua kolom: sengketa dan putusan */
+.columns {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 861px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.dispute {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 20px;
+  border: 2px solid var(--green);
+  background: var(--surface);
+  align-content: start;
+}
+
+.clause {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.clause strong {
+  font: 600 18px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.verdictCard {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 22px;
+  border: 3px solid #fff;
+  background: var(--lime);
+  align-content: start;
+}
+
+.verdictHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.verdictTitle {
+  margin: 0;
+  font: 700 clamp(30px, 3.4vw, 44px)/1.05 var(--font-sans), sans-serif;
+  color: var(--green-deep);
+}
+
+.verdictBody {
+  margin: 0;
+  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.outcome {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--green);
+  background: #ffffffb3;
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.outcome strong {
+  font: 600 17px/1.3 var(--font-sans), sans-serif;
+  color: var(--green);
+}
+
+.txBox {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--lime-soft);
+}
+
+.txHash {
+  margin: 0;
+}
+
+.fields {
+  display: grid;
+  gap: 8px 16px;
+  margin: 0;
+  font: 400 18px/1.4 var(--font-mono), monospace;
+  color: var(--ink-dim);
+}
+
+.fields dt {
+  color: var(--ink-faint);
+}
+
+.fields dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .fields {
+    grid-template-columns: minmax(150px, max-content) 1fr;
+  }
+}
+
+/* Daftar lapisan penolak */
+.layers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 861px) {
+  .layers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.layer {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: #ffffffb8;
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.layer strong {
+  font: 600 17px/1.3 var(--font-sans), sans-serif;
+  color: var(--ink);
+}

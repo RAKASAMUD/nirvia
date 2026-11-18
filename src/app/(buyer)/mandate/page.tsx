@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { InfoPopup } from "@/components/ui/InfoPopup";
 import { TechnicalDetails } from "@/components/ui/TechnicalDetails";
-import { fmtFusd } from "@/lib/chain/txstatus";
+import { fmtFusd, fmtFusdNumber } from "@/lib/chain/txstatus";
 import { decodeCartLink, shortHex } from "@/lib/format";
 import s from "./mandate.module.css";
 
@@ -249,7 +249,7 @@ function MandatePageInner() {
                 <>
                   <p data-testid="draft" className={s.sentence}>
                     Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
-                    <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))} fUSD</span> only from{" "}
+                    <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))}</span> only from{" "}
                     <span className={s.val}>{draft.merchantAllowlist.map((a) => shortHex(a)).join(", ")}</span>, must be{" "}
                     <span className={s.val}>{attrs || "any"}</span>, ship by{" "}
                     <span className={s.val}><LocalTime unix={draft.deliverBy} /></span>. Offer valid until{" "}
@@ -284,8 +284,8 @@ function MandatePageInner() {
 
                   <TechnicalDetails>
                     <dl className={s.fields}>
-                      <dt>Total cap</dt><dd>{fmtFusd(BigInt(draft.maxTotal))} fUSD</dd>
-                      <dt>Max unit price</dt><dd>{fmtFusd(BigInt(draft.maxUnitPrice))} fUSD</dd>
+                      <dt>Total cap</dt><dd>{fmtFusd(BigInt(draft.maxTotal))}</dd>
+                      <dt>Max unit price</dt><dd>{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
                       <dt>Quantity</dt><dd>{draft.quantity}</dd>
                       <dt>Allowed merchants</dt><dd>{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
                       <dt>Required attributes</dt><dd>{attrs || "-"}</dd>
@@ -325,7 +325,7 @@ function MandatePageInner() {
             <div className={s.spend}>
               <p className={s.spendLabel}>Most the agent can spend</p>
               <p className={s.spendNum}>
-                <span>{draft ? fmtFusd(BigInt(draft.maxTotal)) : "0.00"}</span>
+                <span>{draft ? fmtFusdNumber(BigInt(draft.maxTotal)) : "0.00"}</span>
                 <span className={s.spendUnit}>fUSD</span>
               </p>
               <p className={s.spendCaption}>0.00 spent · funds stay in your wallet until you accept</p>
