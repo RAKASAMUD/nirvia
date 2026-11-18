@@ -12,8 +12,8 @@ export async function txOutcome(client: Waiter, hash: `0x${string}`): Promise<Tx
     const c = classifyTx({ code: 0, events: [], receiptStatus: receipt.status === "success" ? 1 : 0 });
     return { state: c.ok ? "ok" : "failed", reason: c.reason };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "tidak diketahui";
-    return { state: "failed", reason: `gagal membaca receipt: ${msg}` };
+    const msg = e instanceof Error ? e.message : "unknown";
+    return { state: "failed", reason: `failed to read receipt: ${msg}` };
   }
 }
 

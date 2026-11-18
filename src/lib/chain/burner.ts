@@ -53,10 +53,10 @@ export async function sendCosmosTx(rec: BurnerRecord, messages: unknown[], signM
   const sdk = await import("@qorechain/sdk");
   const d = await deriveBurner(rec);
   const acc = (await restGet(`/cosmos/auth/v1beta1/accounts/${d.cosmos}`)) as { account?: { account_number?: string; sequence?: string } };
-  if (!acc.account) throw new Error("akun belum ada di chain: kirim gas dulu");
+  if (!acc.account) throw new Error("account not on chain yet: send gas first");
   const fetchImpl = (url: string, init?: RequestInit) => {
     const p = restPathOf(String(url));
-    if (!p) return Promise.reject(new Error("URL tidak diizinkan"));
+    if (!p) return Promise.reject(new Error("URL not allowed"));
     return fetch(`/api/chain/rest?path=${encodeURIComponent(p)}`, init);
   };
   const signer = new sdk.EthNativeSigner(d.keys as never, { signMode, rest: REST, fetch: fetchImpl as never });

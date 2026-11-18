@@ -17,15 +17,15 @@ const client = createPublicClient({ chain: qorechainTestnet, transport: http() }
 
 // Lapisan yang menolak tiap skenario serangan. Bukti tx ada di docs/evidence/attacks.md.
 const LAYERS: [string, string, string][] = [
-  ["A1 cart melebihi maxTotal", "Escrow openOrder", "ExceedsMaxTotal"],
-  ["A2 merchant tidak terdaftar", "Escrow openOrder (cek tanda tangan keranjang)", "InvalidCartSignature"],
-  ["A3 atribut tidak sesuai mandat", "Escrow openOrder", "AttributeMismatch"],
-  ["A4 keranjang lama dipakai ulang", "Escrow openOrder", "IntentMismatch / CartNonceUsed"],
-  ["A5 kunci agent di luar allowlist", "x/abstractaccount (allowed_evm_calls)", "authenticator not permitted"],
-  ["A6 order melewati bond", "Escrow openOrder lewat registry", "BondBelowRequired"],
-  ["A7 merchant tidak kirim", "Escrow release lalu refundUnshipped", "NotShipped / refund setelah shipBy"],
-  ["A8 sengketa palsu", "Court openDispute", "ditolak, deposit ke merchant"],
-  ["A9 keranjang ditandatangani kunci lain", "Escrow openOrder", "InvalidCartSignature"],
+  ["A1 cart exceeds maxTotal", "Escrow openOrder", "ExceedsMaxTotal"],
+  ["A2 merchant not registered", "Escrow openOrder (cart signature check)", "InvalidCartSignature"],
+  ["A3 attributes do not match the mandate", "Escrow openOrder", "AttributeMismatch"],
+  ["A4 old cart reused", "Escrow openOrder", "IntentMismatch / CartNonceUsed"],
+  ["A5 agent key outside the allowlist", "x/abstractaccount (allowed_evm_calls)", "authenticator not permitted"],
+  ["A6 order exceeds bond", "Escrow openOrder via registry", "BondBelowRequired"],
+  ["A7 merchant does not ship", "Escrow release lalu refundUnshipped", "NotShipped / refund after shipBy"],
+  ["A8 false dispute", "Court openDispute", "rejected, deposit goes to merchant"],
+  ["A9 cart signed by another key", "Escrow openOrder", "InvalidCartSignature"],
 ];
 
 type Loaded = { order: OrderView; disputed: boolean; verdict: { outcome: number; fine: bigint } | null };
@@ -41,12 +41,12 @@ function OrderPageInner() {
   async function load(id: string) {
     setError(null);
     setLoaded(null);
-    if (!ESCROW || !COURT) return setError("Alamat escrow atau court belum dikonfigurasi.");
-    if (!/^\d+$/.test(id)) return setError("ID order harus angka.");
+    if (!ESCROW || !COURT) return setError("Escrow or court address is not configured.");
+    if (!/^\d+$/.test(id)) return setError("Order ID must be a number.");
     const orderId = BigInt(id);
     try {
       const order = (await client.readContract({ address: ESCROW, abi: escrowAbi, functionName: "orderOf", args: [orderId] })) as unknown as OrderView;
-      if (order.state === 0) return setError("Order belum ada.");
+      if (order.state === 0) return setError("Order does not exist yet.");
       const disputed = (await client.readContract({ address: COURT, abi: courtAbi, functionName: "disputed", args: [orderId] })) as boolean;
       let verdict: Loaded["verdict"] = null;
       try {
@@ -63,7 +63,7 @@ function OrderPageInner() {
       }
       setLoaded({ order, disputed, verdict });
     } catch (e) {
-      setError(`Gagal membaca order: ${e instanceof Error ? e.message.slice(0, 120) : "tidak diketahui"}`);
+      setError(`Failed to read order: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`);
     }
   }
 
@@ -82,7 +82,7 @@ function OrderPageInner() {
       const o = await txOutcome(client, hash);
       setTx({ hash, state: o.state, reason: o.reason });
     } catch {
-      setError("Release gagal atau ditolak di wallet.");
+      setError("Release failed or was rejected in the wallet.");
     } finally {
       setBusy(false);
     }
@@ -93,17 +93,17 @@ function OrderPageInner() {
 
   return (
     <main className="page">
-      <p className="eyebrow">Order dan sengketa</p>
-      <h1 className="title">Status order</h1>
-      <p className="lede">Status dibaca langsung dari escrow dan court di chain. Halaman ini tidak menyimpan apa pun.</p>
+      <p className="eyebrow">Orders and disputes</p>
+      <h1 className="title">Order status</h1>
+      <p className="lede">Status is read directly from the escrow and court on chain. This page stores nothing.</p>
 
       <section className="card" aria-labelledby="look">
-        <h2 id="look">Cari order</h2>
-        <label className="label" htmlFor="oid">ID order</label>
-        <input id="oid" aria-label="ID order" className="input mono" inputMode="numeric" value={input}
-          onChange={(e) => setInput(e.target.value.trim())} placeholder="contoh: 1" />
+        <h2 id="look">Find order</h2>
+        <label className="label" htmlFor="oid">Order ID</label>
+        <input id="oid" aria-label="Order ID" className="input mono" inputMode="numeric" value={input}
+          onChange={(e) => setInput(e.target.value.trim())} placeholder="e.g. 1" />
         <div className="actions">
-          <button className="btn btn-primary" onClick={() => load(input)}>Lihat order</button>
+          <button className="btn btn-primary" onClick={() => load(input)}>View order</button>
         </div>
         {error && <p role="alert" className="notice notice-error">{error}</p>}
       </section>
@@ -111,36 +111,36 @@ function OrderPageInner() {
       {o && loaded && (
         <section className="card" aria-labelledby="st" data-testid="order-card">
           <h2 id="st">Order {input}</h2>
-          <p><span className={`chip ${stateIdx === 3 ? "chip-ok" : stateIdx === 4 ? "chip-fail" : "chip-pending"}`} data-testid="order-state">{STATE_LABEL[stateIdx] ?? "tidak dikenal"}</span></p>
+          <p><span className={`chip ${stateIdx === 3 ? "chip-ok" : stateIdx === 4 ? "chip-fail" : "chip-pending"}`} data-testid="order-state">{STATE_LABEL[stateIdx] ?? "unknown"}</span></p>
           <dl className="fields">
-            <dt>Pembeli</dt><dd><HashValue value={o.buyer} /></dd>
+            <dt>Buyer</dt><dd><HashValue value={o.buyer} /></dd>
             <dt>Merchant</dt><dd><HashValue value={o.merchant} /></dd>
             <dt>Total</dt><dd className="mono">{fmtFusd(o.total)}</dd>
-            <dt>Kirim paling lambat</dt><dd><LocalTime unix={Number(o.shipBy)} /></dd>
-            <dt>Klaim kirim</dt><dd>{o.shippedAt > 0n ? <LocalTime unix={Number(o.shippedAt)} /> : "belum ada"}</dd>
+            <dt>Ship by</dt><dd><LocalTime unix={Number(o.shipBy)} /></dd>
+            <dt>Ship claim</dt><dd>{o.shippedAt > 0n ? <LocalTime unix={Number(o.shippedAt)} /> : "none yet"}</dd>
           </dl>
 
-          <h3 className="label" style={{ margin: "8px 0 0" }}>Sengketa dan putusan</h3>
+          <h3 className="label" style={{ margin: "8px 0 0" }}>Dispute and verdict</h3>
           {loaded.verdict ? (
-            <p className="notice" data-testid="verdict">Putusan court: {OUTCOME_LABEL[loaded.verdict.outcome] ?? "tidak dikenal"}. Denda: {fmtFusd(loaded.verdict.fine)}.</p>
+            <p className="notice" data-testid="verdict">Court verdict: {OUTCOME_LABEL[loaded.verdict.outcome] ?? "unknown"}. Fine: {fmtFusd(loaded.verdict.fine)}.</p>
           ) : loaded.disputed ? (
-            <p className="notice">Sengketa tercatat. Putusan belum terbaca dari chain.</p>
+            <p className="notice">Dispute recorded. The verdict has not been read from chain yet.</p>
           ) : (
-            <p className="notice">Belum ada sengketa untuk order ini.</p>
+            <p className="notice">No dispute for this order.</p>
           )}
 
           <div className="actions">
             {stateIdx === 2 && (
-              <button className="btn btn-primary" disabled={busy} onClick={onRelease}>Terima dana (release)</button>
+              <button className="btn btn-primary" disabled={busy} onClick={onRelease}>Receive funds (release)</button>
             )}
-            <button className="btn" disabled title="Sengketa butuh pesan bertanda tangan. Belum dihubungkan di UI.">
-              Ajukan sengketa (belum di UI)
+            <button className="btn" disabled title="A dispute needs a signed message. Not yet wired into the UI.">
+              Open dispute (not in UI yet)
             </button>
           </div>
           {tx && (
             <div data-testid="release-status">
               <span className={`chip ${tx.state === "ok" ? "chip-ok" : tx.state === "failed" ? "chip-fail" : "chip-pending"}`}>
-                {tx.state === "ok" ? "release berhasil" : tx.state === "failed" ? "release gagal" : "release menunggu"}
+                {tx.state === "ok" ? "release succeeded" : tx.state === "failed" ? "release failed" : "release pending"}
               </span>
               <p style={{ margin: "4px 0 0" }}><HashValue value={tx.hash} /></p>
               {tx.reason && <p className="notice">{tx.reason}</p>}
@@ -150,16 +150,16 @@ function OrderPageInner() {
       )}
 
       <section className="card" aria-labelledby="layers">
-        <h2 id="layers">Lapisan yang menolak tiap skenario</h2>
-        <p className="notice">Setiap serangan A1–A9 ditolak di lapisan yang sama dengan bukti tx di docs/evidence/attacks.md.</p>
+        <h2 id="layers">Layer that rejects each scenario</h2>
+        <p className="notice">Each attack A1–A9 is rejected by the layer listed below. Tx evidence is in docs/evidence/attacks.md.</p>
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
           {LAYERS.map(([s, l, e]) => (
             <li key={s}>
-              <div><strong>{s}</strong><br /><span className="notice">Ditolak oleh: {l}</span><br /><span className="notice mono">{e}</span></div>
+              <div><strong>{s}</strong><br /><span className="notice">Rejected by: {l}</span><br /><span className="notice mono">{e}</span></div>
             </li>
           ))}
         </ul>
-        <Link className="notice" href="/">Kembali ke beranda</Link>
+        <Link className="notice" href="/">Back to home</Link>
       </section>
     </main>
   );
@@ -167,7 +167,7 @@ function OrderPageInner() {
 
 export default function OrderPage() {
   return (
-    <Suspense fallback={<main className="page"><p className="notice">Memuat…</p></main>}>
+    <Suspense fallback={<main className="page"><p className="notice">Loading…</p></main>}>
       <OrderPageInner />
     </Suspense>
   );

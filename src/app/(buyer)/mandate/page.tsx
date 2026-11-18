@@ -54,7 +54,7 @@ function MandatePageInner() {
       if (!existing) await saveKey(k, ROOT);
       setKey(k);
     } catch {
-      setKeyError("Penyimpanan kunci di browser ini tidak tersedia (mode privat atau data diblokir).");
+      setKeyError("Key storage in this browser is unavailable (private mode or blocked site data).");
     }
   }
 
@@ -70,9 +70,9 @@ function MandatePageInner() {
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(
-        body.error === "LLM_BUSY" ? "Penyedia AI sedang penuh. Coba lagi beberapa menit lagi. Tidak ada mandat dibuat."
-        : res.status === 503 ? "Agen belum tersedia (LLM belum dikonfigurasi). Tidak ada mandat dibuat."
-        : `Gagal: ${body.error ?? res.status}`,
+        body.error === "LLM_BUSY" ? "The AI provider is busy. Try again in a few minutes. No mandate was created."
+        : res.status === 503 ? "The agent is not available (LLM not configured). No mandate was created."
+        : `Failed: ${body.error ?? res.status}`,
       );
       return;
     }
@@ -81,9 +81,9 @@ function MandatePageInner() {
 
   function onSign() {
     setError(null);
-    if (!draft || !key) return setError("Buat kunci dan terjemahkan perintah dulu.");
-    if (!ESCROW || !AGENT) return setError("Alamat escrow atau agen belum dikonfigurasi.");
-    if (!ADDR.test(buyer)) return setError("Isi alamat wallet pembeli (0x + 40 hex).");
+    if (!draft || !key) return setError("Create a key and translate the request first.");
+    if (!ESCROW || !AGENT) return setError("Escrow or agent address is not configured.");
+    if (!ADDR.test(buyer)) return setError("Enter the buyer wallet address (0x + 40 hex).");
     const m = buildMandate(draft, { escrow: ESCROW, buyer: buyer as Hex, agent: AGENT, buyerPk: key.publicKey });
     const bytes = encodeMandate(m);
     const sig = signMandate(key.secretKey, hexToBytes(bytes));
@@ -124,7 +124,7 @@ function MandatePageInner() {
   // Jumlah dan penerima tidak diambil dari klien. Kirim hanya pesan bertanda tangan.
   async function onAccept() {
     if (!signed || !offer) return;
-    setRelayMsg("Mengirim ke relay…");
+    setRelayMsg("Sending to relay…");
     const res = await fetch("/api/relay/open-order", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -137,80 +137,80 @@ function MandatePageInner() {
 
   return (
     <main className="page">
-      <p className="eyebrow">Mandat belanja</p>
-      <h1 className="title">Tetapkan batas, lalu setujui</h1>
-      <p className="lede">Kunci dibuat di browser ini. Tidak ada yang dikirim ke server kecuali pesan yang sudah ditandatangani.</p>
+      <p className="eyebrow">Shopping mandate</p>
+      <h1 className="title">Set the limits, then approve</h1>
+      <p className="lede">The key is created in this browser. Nothing is sent to the server except signed messages.</p>
 
       <section className="card" aria-labelledby="s1">
-        <h2 id="s1">1. Kunci pembeli (ML-DSA-87)</h2>
+        <h2 id="s1">1. Buyer key (ML-DSA-87)</h2>
         <div className="actions">
-          <button className="btn" onClick={onMakeKey}>Buat kunci</button>
+          <button className="btn" onClick={onMakeKey}>Create key</button>
         </div>
-        {key && <p data-testid="key-status" className="notice">Kunci tersimpan di browser ini.</p>}
+        {key && <p data-testid="key-status" className="notice">Key saved in this browser.</p>}
         {keyError && <p className="notice notice-error">{keyError}</p>}
         <p className="notice notice-warn">
-          Peringatan MVP: kunci privat disimpan di IndexedDB browser ini. Kalau data situs dihapus, kunci hilang. Kunci tidak pernah dikirim ke server.
+          MVP warning: the private key is stored in this browser's IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
         </p>
       </section>
 
       <section className="card" aria-labelledby="s2">
-        <h2 id="s2">2. Perintah belanja</h2>
-        <label className="label" htmlFor="prompt">Perintah belanja</label>
-        <textarea id="prompt" aria-label="Perintah belanja" className="textarea" rows={3}
+        <h2 id="s2">2. Shopping request</h2>
+        <label className="label" htmlFor="prompt">Shopping request</label>
+        <textarea id="prompt" aria-label="Shopping request" className="textarea" rows={3}
           value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         <div className="actions">
-          <button className="btn" onClick={onTranslate}>Terjemahkan</button>
+          <button className="btn" onClick={onTranslate}>Translate</button>
         </div>
       </section>
 
       {draft && (
         <section className="card" aria-labelledby="s3">
-          <h2 id="s3">3. Periksa semua field sebelum tanda tangan</h2>
-          <label className="label" htmlFor="buyer">Alamat wallet pembeli</label>
-          <input id="buyer" aria-label="Alamat wallet pembeli" className="input mono"
+          <h2 id="s3">3. Check every field before signing</h2>
+          <label className="label" htmlFor="buyer">Buyer wallet address</label>
+          <input id="buyer" aria-label="Buyer wallet address" className="input mono"
             value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
           <BurnerPanel token={FUSD} spender={ESCROW} amount={mandate?.maxTotal ?? null} onBuyer={(a) => setBuyer(a)} />
           <dl data-testid="draft" className="fields">
-            <dt>Plafon total</dt><dd className="mono">{fmtFusd(BigInt(draft.maxTotal))}</dd>
-            <dt>Harga satuan maks</dt><dd className="mono">{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
-            <dt>Jumlah</dt><dd>{draft.quantity}</dd>
-            <dt>Merchant yang diizinkan</dt><dd className="hash">{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
-            <dt>Atribut wajib</dt><dd>{Object.entries(draft.requiredAttributes).map(([k, v]) => `${k}=${v}`).join(", ") || "-"}</dd>
-            <dt>Kirim paling lambat</dt><dd><LocalTime unix={draft.deliverBy} /></dd>
-            <dt>Kedaluwarsa</dt><dd><LocalTime unix={draft.expiry} /></dd>
+            <dt>Total cap</dt><dd className="mono">{fmtFusd(BigInt(draft.maxTotal))}</dd>
+            <dt>Max unit price</dt><dd className="mono">{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
+            <dt>Quantity</dt><dd>{draft.quantity}</dd>
+            <dt>Allowed merchants</dt><dd className="hash">{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
+            <dt>Required attributes</dt><dd>{Object.entries(draft.requiredAttributes).map(([k, v]) => `${k}=${v}`).join(", ") || "-"}</dd>
+            <dt>Ship by</dt><dd><LocalTime unix={draft.deliverBy} /></dd>
+            <dt>Expires</dt><dd><LocalTime unix={draft.expiry} /></dd>
             <dt>Nonce</dt><dd><HashValue value={draft.nonce} /></dd>
           </dl>
           <div className="actions">
-            <button className="btn" onClick={onSign}>Tanda tangani mandat</button>
+            <button className="btn" onClick={onSign}>Sign mandate</button>
           </div>
           {signed && (
             <div data-testid="signature-status" className="card" style={{ padding: 12 }}>
-              <p className="notice">Ditandatangani (ML-DSA-87, {signed.sigBytes} byte).</p>
+              <p className="notice">Signed (ML-DSA-87, {signed.sigBytes} bytes).</p>
               <p><HashValue value={signed.mandateMsg} label="mandateMsg" /></p>
 
-              <p className="notice">Setujui plafon fUSD ke escrow lewat wallet burner di atas. Jendela EVM harus terbuka dulu.</p>
+              <p className="notice">Approve the fUSD cap to escrow with the burner wallet above. The EVM window must be open first.</p>
             </div>
           )}
         </section>
       )}
 
       <section className="card" aria-labelledby="s4">
-        <h2 id="s4">4. Penawaran dari merchant</h2>
-        <label className="label" htmlFor="link">Tautan atau kode keranjang</label>
-        <input id="link" aria-label="Tautan atau kode keranjang" className="input mono" value={linkInput}
-          onChange={(e) => onLinkPaste(e.target.value)} placeholder="Tempel tautan dari merchant" />
+        <h2 id="s4">4. Merchant offer</h2>
+        <label className="label" htmlFor="link">Cart link or code</label>
+        <input id="link" aria-label="Cart link or code" className="input mono" value={linkInput}
+          onChange={(e) => onLinkPaste(e.target.value)} placeholder="Paste the link from the merchant" />
         <MessageBadge verified={offerVerified} />
         <details>
-          <summary className="notice" style={{ cursor: "pointer" }}>Detail teknis: JSON penawaran</summary>
-          <label className="label" htmlFor="offer" style={{ marginTop: 8, display: "block" }}>JSON penawaran merchant</label>
-          <textarea id="offer" aria-label="JSON penawaran merchant" className="textarea mono" rows={4}
+          <summary className="notice" style={{ cursor: "pointer" }}>Technical details: offer JSON</summary>
+          <label className="label" htmlFor="offer" style={{ marginTop: 8, display: "block" }}>Merchant offer JSON</label>
+          <textarea id="offer" aria-label="Merchant offer JSON" className="textarea mono" rows={4}
             value={offerText} onChange={(e) => applyOffer(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
         </details>
         <div className="actions">
-          <button className="btn btn-primary" disabled={!offer || !signed} onClick={onAccept}>Terima penawaran</button>
+          <button className="btn btn-primary" disabled={!offer || !signed} onClick={onAccept}>Accept offer</button>
         </div>
         {relayMsg && <p role="status" className="notice hash">{relayMsg}</p>}
-        <Link className="notice" href="/">Kembali ke beranda</Link>
+        <Link className="notice" href="/">Back to home</Link>
       </section>
 
       {error && <p role="alert" className="notice notice-error">{error}</p>}
@@ -222,7 +222,7 @@ type DraftView = MandateDraft;
 
 export default function MandatePage() {
   return (
-    <Suspense fallback={<main className="page"><p className="notice">Memuat…</p></main>}>
+    <Suspense fallback={<main className="page"><p className="notice">Loading…</p></main>}>
       <MandatePageInner />
     </Suspense>
   );

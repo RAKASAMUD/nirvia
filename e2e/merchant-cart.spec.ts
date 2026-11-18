@@ -8,7 +8,7 @@ test("merchant menandatangani keranjang dan membagikan JSON", async ({ page }) =
 
   await page.getByLabel("Alamat wallet merchant").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");
   await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
-  await page.getByRole("button", { name: "Tanda tangani keranjang" }).click();
+  await page.getByRole("button", { name: "Sign cart" }).click();
   await expect(page.getByTestId("cart-status")).toBeVisible();
 
   await page.getByText("Detail teknis: JSON keranjang").click();

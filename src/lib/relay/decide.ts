@@ -36,23 +36,23 @@ export function decideOpenOrder(input: OpenOrderInput): OpenOrderDecision {
   if (!txCheck.ok) return { status: "failed", reason: `${txCheck.reason}; outcome=${tx.outcome}` };
 
   if (chain.orderId === 0n || chain.order === null) {
-    return { status: "pending", reason: "order belum terbaca di blok tx, coba lagi" };
+    return { status: "pending", reason: "order not yet readable in the tx block, try again" };
   }
   const o = chain.order;
   if (o.buyer.toLowerCase() !== expected.buyer.toLowerCase()) {
-    return { status: "failed", reason: "buyer di order tidak cocok dengan keranjang" };
+    return { status: "failed", reason: "buyer on the order does not match the cart" };
   }
   if (o.merchant.toLowerCase() !== expected.merchant.toLowerCase()) {
-    return { status: "failed", reason: "merchant di order tidak cocok dengan keranjang" };
+    return { status: "failed", reason: "merchant on the order does not match the cart" };
   }
   if (o.total !== expected.total) {
-    return { status: "failed", reason: "total order tidak cocok dengan keranjang" };
+    return { status: "failed", reason: "order total does not match the cart" };
   }
   if (o.state !== STATE_OPEN) {
-    return { status: "failed", reason: `state order ${o.state}, seharusnya Open (1)` };
+    return { status: "failed", reason: `order state ${o.state}, expected Open (1)` };
   }
   if (chain.escrowDelta !== expected.total) {
-    return { status: "failed", reason: `saldo escrow naik ${chain.escrowDelta}, seharusnya tepat ${expected.total}` };
+    return { status: "failed", reason: `escrow balance rose by ${chain.escrowDelta}, expected exactly ${expected.total}` };
   }
-  return { status: "ok", orderId: chain.orderId.toString(), reason: "sukses: outcome ok, order Open, saldo escrow sesuai" };
+  return { status: "ok", orderId: chain.orderId.toString(), reason: "success: outcome ok, order Open, escrow balance matches" };
 }

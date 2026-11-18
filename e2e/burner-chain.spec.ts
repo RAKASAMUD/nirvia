@@ -28,9 +28,9 @@ test.describe("wallet burner di testnet", () => {
     await page.route("**/api/agent/parse", (route) => route.fulfill({ json: { draft: DRAFT } }));
     await page.goto("/mandate");
 
-    await page.getByRole("button", { name: "Buat kunci" }).click();
-    await page.getByRole("textbox", { name: "Perintah belanja" }).fill("Beli kaos ukuran M");
-    await page.getByRole("button", { name: "Terjemahkan" }).click();
+    await page.getByRole("button", { name: "Create key" }).click();
+    await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M");
+    await page.getByRole("button", { name: "Translate" }).click();
     await expect(page.getByTestId("draft")).toBeVisible();
 
     await page.getByRole("button", { name: "Buat wallet burner" }).click();
@@ -47,28 +47,28 @@ test.describe("wallet burner di testnet", () => {
     await panel.getByRole("button", { name: "Cek status" }).click();
     await expect(panel.getByText("Saldo gas")).toBeVisible({ timeout: 120_000 });
 
-    await panel.getByRole("button", { name: "Daftarkan kunci ML-DSA" }).click();
+    await panel.getByRole("button", { name: "Register ML-DSA key" }).click();
     const reg = panel.getByRole("status");
-    await expect(reg).toContainText("Daftarkan kunci ML-DSA berhasil", { timeout: 300_000 });
+    await expect(reg).toContainText("Register ML-DSA key succeeded", { timeout: 300_000 });
     const registerHash = (await reg.innerText()).match(TX)?.[1] ?? "";
 
-    await panel.getByRole("button", { name: /Buka jendela EVM/ }).click();
-    await expect(panel.getByRole("status")).toContainText("Buka jendela", { timeout: 300_000 });
-    await expect(panel.getByRole("status")).toContainText("berhasil", { timeout: 300_000 });
+    await panel.getByRole("button", { name: /Open EVM window/ }).click();
+    await expect(panel.getByRole("status")).toContainText("Open window", { timeout: 300_000 });
+    await expect(panel.getByRole("status")).toContainText("succeeded", { timeout: 300_000 });
     const windowHash = (await panel.getByRole("status").innerText()).match(TX)?.[1] ?? "";
-    await expect(panel.getByTestId("burner-window")).toContainText("terbuka");
+    await expect(panel.getByTestId("burner-window")).toContainText("open");
     await page.screenshot({ path: "docs/screenshots/burner-window-open.png", fullPage: true });
 
     await page.getByRole("button", { name: "Pakai sebagai pembeli" }).click();
     await expect(page.getByLabel("Alamat wallet pembeli")).toHaveValue(evm);
 
-    await page.getByRole("button", { name: "Tanda tangani mandat" }).click();
+    await page.getByRole("button", { name: "Sign mandate" }).click();
     await expect(page.getByTestId("signature-status")).toBeVisible();
 
-    await panel.getByRole("button", { name: /Setujui fUSD ke escrow/ }).click();
-    await expect(page.getByTestId("burner-approve")).toContainText("approve berhasil", { timeout: 300_000 });
+    await panel.getByRole("button", { name: /Approve fUSD to escrow/ }).click();
+    await expect(page.getByTestId("burner-approve")).toContainText("approve succeeded", { timeout: 300_000 });
     const approveHash = (await page.getByTestId("burner-approve-hash").getAttribute("data-full")) ?? "";
-    await expect(panel.getByTestId("burner-window")).toContainText("tertutup", { timeout: 60_000 });
+    await expect(panel.getByTestId("burner-window")).toContainText("closed", { timeout: 60_000 });
     await page.screenshot({ path: "docs/screenshots/burner-approve-done.png", fullPage: true });
 
     fs.writeFileSync(

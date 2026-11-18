@@ -114,14 +114,14 @@ describe("selectCart kontrak B", () => {
   });
 });
 
-// Bukti sisi agent untuk A2: merchant yang tidak aktif (tidak ada di katalog aktif) harus ditolak 422, bukan diterima.
+// Bukti sisi agent untuk A2: merchant yang tidak aktif (not in the active catalog) harus ditolak 422, bukan diterima.
 describe("parseText: merchant tidak aktif ditolak", () => {
-  test("model memilih merchantId yang tidak ada di katalog aktif = 422", async () => {
+  test("model memilih merchantId yang not in the active catalog = 422", async () => {
     const { llm } = fakeLlm(JSON.stringify({ merchantId: "toko-b", maxTotal: "3000000", maxUnitPrice: "3000000", quantity: 1, requiredAttributes: { size: "M" }, deliverDays: 7, expiryHours: 24 }));
     const r = await parseText("beli kaos M", llm, { catalog, now: NOW });
     expect(r.http).toBe(422);
     expect(r.body.error).toBe("DRAFT_INVALID");
-    expect(JSON.stringify(r.body.issues)).toContain("tidak ada di katalog aktif");
+    expect(JSON.stringify(r.body.issues)).toContain("not in the active catalog");
     expect(r.body.draft).toBeUndefined();
   });
 });

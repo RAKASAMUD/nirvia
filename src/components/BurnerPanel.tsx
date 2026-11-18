@@ -36,7 +36,7 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
   useEffect(() => {
     loadRaw<BurnerRecord>(KEY_ID)
       .then((r) => setRec(r))
-      .catch(() => setMsg("Penyimpanan browser tidak bisa diakses. Wallet burner tidak bisa dibuat di sini."))
+      .catch(() => setMsg("Browser storage is not accessible. The burner wallet cannot be created here."))
       .finally(() => setReady(true));
   }, []);
 
@@ -49,7 +49,7 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
       const gasQor = formatEther(gas);
       setInfo({ evm: d.evm, cosmos: d.cosmos, gasQor, registered, window });
     } catch (e) {
-      setMsg(`Status belum terbaca dari chain: ${e instanceof Error ? e.message.slice(0, 160) : "tidak diketahui"}`);
+      setMsg(`Status not read from chain: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`);
     } finally {
       setBusy(false);
     }
@@ -60,7 +60,7 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
     try {
       await saveRaw(KEY_ID, r);
     } catch {
-      return setMsg("Gagal menyimpan wallet burner di browser.");
+      return setMsg("Failed to save the burner wallet in the browser.");
     }
     setRec(r);
     await refresh(r);
@@ -74,9 +74,9 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
     let result: string;
     try {
       const res = await fn(r);
-      result = res.code === 0 ? `${label} berhasil. Tx ${res.txhash}` : `${label} gagal (kode ${res.code}): ${res.log}`;
+      result = res.code === 0 ? `${label} succeeded. Tx ${res.txhash}` : `${label} failed (code ${res.code}): ${res.log}`;
     } catch (e) {
-      result = `${label} gagal: ${e instanceof Error ? e.message.slice(0, 160) : "tidak diketahui"}`;
+      result = `${label} failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`;
     }
     await refresh(r);
     setMsg(result);
@@ -106,20 +106,20 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
 
   return (
     <section className="card" aria-labelledby="burner" data-testid="burner-panel" style={{ padding: 12 }}>
-      <h3 id="burner" className="label" style={{ margin: 0 }}>Wallet burner pembeli (testnet)</h3>
+      <h3 id="burner" className="label" style={{ margin: 0 }}>Buyer burner wallet (testnet)</h3>
       <p className="notice notice-error" role="note">
-        Wallet testnet sekali pakai. Jangan pernah dipakai untuk aset sungguhan. Hapus data situs = kunci hilang.
+        Single-use testnet wallet. Never use it for real assets. Clearing site data = the key is lost.
       </p>
 
       {!rec && (
         <div className="actions">
-          <button className="btn btn-primary" onClick={onCreate} disabled={busy}>Buat wallet burner</button>
+          <button className="btn btn-primary" onClick={onCreate} disabled={busy}>Create burner wallet</button>
         </div>
       )}
 
       {rec && !info && (
         <div className="actions">
-          <button className="btn" onClick={() => refresh()} disabled={busy}>Cek status</button>
+          <button className="btn" onClick={() => refresh()} disabled={busy}>Check status</button>
         </div>
       )}
 
@@ -128,42 +128,42 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
           <dl className="fields">
             <dt>Alamat EVM</dt><dd data-testid="burner-evm" data-full={info.evm}><HashValue value={info.evm} /></dd>
             <dt>Alamat qor1</dt><dd data-testid="burner-qor" data-full={info.cosmos}><HashValue value={info.cosmos} /></dd>
-            <dt>Saldo gas</dt><dd className="mono">{info.gasQor} QOR</dd>
-            <dt>Kunci ML-DSA</dt><dd>{info.registered ? "terdaftar" : "belum terdaftar"}</dd>
-            <dt>Jendela EVM</dt>
+            <dt>Gas balance</dt><dd className="mono">{info.gasQor} QOR</dd>
+            <dt>ML-DSA key</dt><dd>{info.registered ? "registered" : "not registered"}</dd>
+            <dt>EVM window</dt>
             <dd data-testid="burner-window">
               {live && info.window
-                ? `terbuka · sisa ${info.window.remainingBlocks} blok, ${info.window.remainingTxs} tx`
-                : "tertutup"}
+                ? `open · ${info.window.remainingBlocks} blocks, ${info.window.remainingTxs} tx left`
+                : "closed"}
             </dd>
           </dl>
 
           {Number(info.gasQor) === 0 && (
-            <p className="notice">Isi saldo QOR testnet ke alamat qor1 di atas dulu. Membuka jendela dan mendaftarkan kunci butuh gas.</p>
+            <p className="notice">Fund the qor1 address above with testnet QOR first. Opening the window and registering the key need gas.</p>
           )}
 
           <div className="actions">
-            <button className="btn" onClick={() => refresh()} disabled={busy}>Cek status</button>
-            <button className="btn" onClick={() => onBuyer(info.evm)} disabled={busy}>Pakai sebagai pembeli</button>
+            <button className="btn" onClick={() => refresh()} disabled={busy}>Check status</button>
+            <button className="btn" onClick={() => onBuyer(info.evm)} disabled={busy}>Use as buyer</button>
           </div>
 
           <div className="actions">
             {!info.registered && (
               <button className="btn" disabled={busy || Number(info.gasQor) === 0}
-                onClick={() => run("Daftarkan kunci ML-DSA", registerPqc)}>
-                Daftarkan kunci ML-DSA
+                onClick={() => run("Register ML-DSA key", registerPqc)}>
+                Register ML-DSA key
               </button>
             )}
             {info.registered && !live && (
               <button className="btn btn-primary" disabled={busy || Number(info.gasQor) === 0 || !token}
-                onClick={() => run("Buka jendela (fUSD saja, 1 tx, 0.1 QOR)", (r) => openWindow(r, token as Hex))}>
-                Buka jendela EVM
+                onClick={() => run("Open window (fUSD only, 1 tx, 0.1 QOR)", (r) => openWindow(r, token as Hex))}>
+                Open EVM window
               </button>
             )}
             {live && (
               <button className="btn btn-primary" disabled={busy || !token || !spender || !amount}
                 onClick={onApprove}>
-                Setujui fUSD ke escrow{amount ? ` (${fmtFusd(amount)})` : ""}
+                Approve fUSD to escrow{amount ? ` (${fmtFusd(amount)})` : ""}
               </button>
             )}
           </div>
@@ -171,7 +171,7 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
           {approve && (
             <div data-testid="burner-approve">
               <span className={`chip ${chipApprove}`}>
-                {approve.state === "ok" ? "approve berhasil" : approve.state === "failed" ? "approve gagal" : "approve menunggu"}
+                {approve.state === "ok" ? "approve succeeded" : approve.state === "failed" ? "approve failed" : "approve pending"}
               </span>
               {approve.hash !== "0x" && <p data-testid="burner-approve-hash" data-full={approve.hash} style={{ margin: "4px 0 0" }}><HashValue value={approve.hash} label="approve" /></p>}
               {approve.reason && <p className="notice">{approve.reason}</p>}

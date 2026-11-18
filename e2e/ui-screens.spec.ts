@@ -45,13 +45,13 @@ async function mandateFlow(page: Page, draft: object) {
   await page.route("**/api/agent/parse", (route) => route.fulfill({ json: { draft } }));
   await page.route("**/api/chain/window**", (route) => route.fulfill({ json: { live: true, expiryHeight: "10262594", remainingBlocks: "1200", remainingTxs: "12", remainingValue: "5000000" } }));
   await page.goto("/mandate");
-  await page.getByRole("button", { name: "Buat kunci" }).click();
+  await page.getByRole("button", { name: "Create key" }).click();
   await expect(page.getByTestId("key-status")).toBeVisible();
-  await page.getByRole("textbox", { name: "Perintah belanja" }).fill("Beli kaos ukuran M");
-  await page.getByRole("button", { name: "Terjemahkan" }).click();
+  await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M");
+  await page.getByRole("button", { name: "Translate" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
   await page.getByLabel("Alamat wallet pembeli").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
-  await page.getByRole("button", { name: "Tanda tangani mandat" }).click();
+  await page.getByRole("button", { name: "Sign mandate" }).click();
   await expect(page.getByTestId("signature-status")).toBeVisible();
   await expect(page.getByTestId("burner-panel")).toBeVisible();
   await page.getByText("Detail teknis: JSON penawaran").click();
@@ -79,7 +79,7 @@ for (const s of SIZES) {
       await page.getByLabel("Alamat wallet merchant").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");
       await page.getByLabel("Nama toko").fill("Toko Kaos Bandung");
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
-      await page.getByRole("button", { name: "Tanda tangani keranjang" }).click();
+      await page.getByRole("button", { name: "Sign cart" }).click();
       await expect(page.getByTestId("cart-status")).toBeVisible();
       await noOverflow(page);
       await page.screenshot({ path: `docs/screenshots/dasbor-normal-${s.name}.png`, fullPage: true });
@@ -94,7 +94,7 @@ for (const s of SIZES) {
       await page.getByLabel("Nama toko").fill("Toko Kerajinan Tangan Nusantara Sejahtera Abadi Sekali Sekali Lagi");
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
       await page.getByLabel("Total").fill("123456789012345678901234567890");
-      await page.getByRole("button", { name: "Tanda tangani keranjang" }).click();
+      await page.getByRole("button", { name: "Sign cart" }).click();
       await expect(page.getByTestId("cart-status")).toBeVisible();
       await noOverflow(page);
       await page.screenshot({ path: `docs/screenshots/dasbor-${s.name}.png`, fullPage: true });

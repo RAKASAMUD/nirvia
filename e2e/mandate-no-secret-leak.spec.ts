@@ -25,8 +25,8 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
   );
 
   await page.goto("/mandate");
-  await page.getByRole("button", { name: "Buat kunci" }).click();
-  await expect(page.getByTestId("key-status")).toContainText("Kunci tersimpan");
+  await page.getByRole("button", { name: "Create key" }).click();
+  await expect(page.getByTestId("key-status")).toContainText("Key saved");
 
   // Potongan tengah kunci privat, dibaca dari penyimpanan halaman. Hanya untuk pembanding di tes.
   const secretSlice = await page.evaluate(
@@ -44,12 +44,12 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
   const secretHex = Buffer.from(secretSlice).toString("hex");
   expect(secretHex.length).toBe(128);
 
-  await page.getByRole("textbox", { name: "Perintah belanja" }).fill("Beli kaos ukuran M, maksimal 3 fUSD");
-  await page.getByRole("button", { name: "Terjemahkan" }).click();
+  await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M, maksimal 3 fUSD");
+  await page.getByRole("button", { name: "Translate" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
 
   await page.getByLabel("Alamat wallet pembeli").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
-  await page.getByRole("button", { name: "Tanda tangani mandat" }).click();
+  await page.getByRole("button", { name: "Sign mandate" }).click();
   await expect(page.getByTestId("signature-status")).toContainText("Ditandatangani");
 
   for (const b of bodies) expect(b.includes(secretHex)).toBe(false);

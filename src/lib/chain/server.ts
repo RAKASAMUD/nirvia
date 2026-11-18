@@ -58,7 +58,7 @@ async function getAccount(qor: string) {
   const r = await fetch(`${REST}/cosmos/auth/v1beta1/accounts/${qor}`, { headers: UA });
   const j = await r.json();
   const a = j.account;
-  if (!a) throw new Error("akun tidak ditemukan di chain: " + qor);
+  if (!a) throw new Error("account not found on chain: " + qor);
   return { accountNumber: BigInt(a.account_number), sequence: BigInt(a.sequence) };
 }
 

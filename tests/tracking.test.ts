@@ -8,7 +8,7 @@ describe("GET /api/tracking", () => {
   test("tanpa API kurir: status unknown dengan catatan", async () => {
     const res = await GET(req("?waybill=JNE123456"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "unknown", note: "belum terhubung ke API kurir" });
+    expect(await res.json()).toEqual({ status: "unknown", note: "not yet connected to a courier API" });
   });
 
   test("waybill kosong atau berisi karakter aneh ditolak", async () => {

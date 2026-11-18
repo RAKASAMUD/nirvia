@@ -83,13 +83,13 @@ export default function MerchantDashboard() {
       if (!(await loadKey(MERCHANT))) await saveKey(k, MERCHANT);
       setKey(k);
     } catch {
-      setMsg("Penyimpanan kunci di browser ini tidak tersedia.");
+      setMsg("Key storage in this browser is unavailable.");
     }
   }
 
   async function onCheck() {
     setMsg(null);
-    if (!REGISTRY || !ADDR.test(merchant)) return setMsg("Isi alamat wallet merchant dan pastikan registry sudah dikonfigurasi.");
+    if (!REGISTRY || !ADDR.test(merchant)) return setMsg("Enter the merchant wallet address and make sure the registry is configured.");
     const addr = merchant as Hex;
     const [active, minBond, pq, bondNow] = await Promise.all([
       client.readContract({ address: REGISTRY, abi: registryAbi, functionName: "isActive", args: [addr] }),
@@ -104,8 +104,8 @@ export default function MerchantDashboard() {
   async function onRegister() {
     setMsg(null);
     const amount = parseFusdInput(bond);
-    if (amount === null) return setMsg("Bond harus angka fUSD, paling banyak 6 desimal. Contoh: 100 atau 100,5.");
-    if (!key || !REGISTRY || !FUSD || !ADDR.test(merchant)) return setMsg("Kunci, wallet, dan konfigurasi harus lengkap.");
+    if (amount === null) return setMsg("Bond must be a fUSD number with at most 6 decimals. Example: 100 or 100.5.");
+    if (!key || !REGISTRY || !FUSD || !ADDR.test(merchant)) return setMsg("The key, wallet, and configuration must be complete.");
     try {
       const handle = keccak256(stringToHex(name));
       const kemKeyRef = keccak256(toHex(key.publicKey));
@@ -114,18 +114,18 @@ export default function MerchantDashboard() {
         account: merchant as Hex, address: REGISTRY, abi: registryAbi, functionName: "registerMerchant",
         args: [handle, kemKeyRef, amount],
       });
-      track("Daftar merchant", tx);
+      track("Register merchant", tx);
     } catch {
-      setMsg("Pendaftaran gagal atau ditolak di wallet.");
+      setMsg("Registration failed or was rejected in the wallet.");
     }
   }
 
   function onSignCart() {
     setMsg(null);
-    if (!key || !ESCROW || !ADDR.test(merchant)) return setMsg("Kunci, alamat merchant, dan escrow harus ada.");
-    if (!/^0x[0-9a-fA-F]{64}$/.test(intentHash)) return setMsg("Isi intentHash (keccak256 mandat) dari pembeli.");
+    if (!key || !ESCROW || !ADDR.test(merchant)) return setMsg("The key, merchant address, and escrow must be set.");
+    if (!/^0x[0-9a-fA-F]{64}$/.test(intentHash)) return setMsg("Enter the intentHash (keccak256 of the mandate) from the buyer.");
     const totalUnits = parseFusdInput(total);
-    if (totalUnits === null || totalUnits === 0n) return setMsg("Total harus angka fUSD lebih dari nol. Contoh: 2 atau 2,5.");
+    if (totalUnits === null || totalUnits === 0n) return setMsg("Total must be a fUSD number greater than zero. Example: 2 or 2.5.");
     const attributes = Object.fromEntries(attrs.split(",").map((kv) => kv.split("=").map((s) => s.trim())) as [string, string][]);
     const cart = buildCart({
       escrow: ESCROW, merchant: merchant as Hex, intentHash: intentHash as Hex,
@@ -140,7 +140,7 @@ export default function MerchantDashboard() {
 
   async function onShipClaim() {
     setMsg(null);
-    if (!key || !share || !ESCROW) return setMsg("Tanda tangani keranjang dulu.");
+    if (!key || !share || !ESCROW) return setMsg("Sign the cart first.");
     const claim = { orderId: BigInt(orderId), cartHash: share.cartHash, courier, waybill, shippedAt: BigInt(Math.floor(Date.now() / 1000)) };
     const shipMsg = encodeShipClaim(claim);
     const shipSig = signPayload(key.secretKey, hexToBytes(shipMsg));
@@ -149,9 +149,9 @@ export default function MerchantDashboard() {
         account: merchant as Hex, address: ESCROW, abi: escrowAbi, functionName: "submitShipClaim",
         args: [claim.orderId, shipMsg, toHex(shipSig)],
       });
-      track("Klaim kirim", tx);
+      track("Ship claim", tx);
     } catch {
-      setMsg("Klaim kirim gagal atau ditolak di wallet.");
+      setMsg("Ship claim failed or was rejected in the wallet.");
     }
   }
 
@@ -161,85 +161,85 @@ export default function MerchantDashboard() {
 
   return (
     <main className="page">
-      <p className="eyebrow">Dasbor merchant</p>
-      <h1 className="title">Daftar, tanda tangani keranjang, catat kirim</h1>
-      <p className="lede">Langkah ini dikerjakan berurutan. Setiap tanda tangan dibuat di browser ini. Jumlah ditulis dalam fUSD.</p>
+      <p className="eyebrow">Merchant dashboard</p>
+      <h1 className="title">Register, sign the cart, record shipment</h1>
+      <p className="lede">Do these steps in order. Every signature is made in this browser. Amounts are in fUSD.</p>
 
       <section className="card" aria-labelledby="s1">
-        <h2 id="s1">1. Wallet dan kunci</h2>
+        <h2 id="s1">1. Wallet and key</h2>
         <div className="actions">
-          <button className="btn" onClick={async () => setMerchant(await connectWallet().catch(() => ""))}>Hubungkan wallet</button>
+          <button className="btn" onClick={async () => setMerchant(await connectWallet().catch(() => ""))}>Connect wallet</button>
         </div>
-        <label className="label" htmlFor="merchant-addr">Alamat wallet merchant</label>
-        <input id="merchant-addr" aria-label="Alamat wallet merchant" className="input mono" value={merchant}
+        <label className="label" htmlFor="merchant-addr">Merchant wallet address</label>
+        <input id="merchant-addr" aria-label="Merchant wallet address" className="input mono" value={merchant}
           onChange={(e) => setMerchant(e.target.value.trim())} placeholder="0x..." />
         <div className="actions">
-          <button className="btn" onClick={onKey}>Buat atau muat kunci ML-DSA</button>
+          <button className="btn" onClick={onKey}>Create or load ML-DSA key</button>
         </div>
-        {key && <p data-testid="merchant-key" className="notice">Kunci merchant tersimpan di browser ini.</p>}
+        {key && <p data-testid="merchant-key" className="notice">Merchant key saved in this browser.</p>}
         <p className="notice notice-warn">
-          Peringatan MVP: kunci privat disimpan di IndexedDB browser ini. Kalau data situs dihapus, kunci hilang. Kunci tidak pernah dikirim ke server.
+          MVP warning: the private key is stored in this browser's IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
         </p>
       </section>
 
       <section className="card" aria-labelledby="s2">
-        <h2 id="s2">2. Status dan pendaftaran</h2>
+        <h2 id="s2">2. Status and registration</h2>
         <div className="actions">
-          <button className="btn" onClick={onCheck}>Cek status</button>
+          <button className="btn" onClick={onCheck}>Check status</button>
         </div>
         {status && (
           <div data-testid="reg-status" className="card" style={{ padding: 12 }}>
             {status.active ? (
-              <span className="chip chip-ok" data-testid="reg-badge">Terdaftar · bond {fmtFusd(status.bond)}</span>
+              <span className="chip chip-ok" data-testid="reg-badge">Registered · bond {fmtFusd(status.bond)}</span>
             ) : (
-              <span className="chip chip-pending" data-testid="reg-badge">Belum terdaftar</span>
+              <span className="chip chip-pending" data-testid="reg-badge">Not registered</span>
             )}
             <dl className="fields" style={{ marginTop: 10 }}>
-              <dt>Bond minimum</dt><dd className="mono">{fmtFusd(status.minBond)}</dd>
-              <dt>Kepemilikan kunci PQC</dt><dd>{status.possession ? "terbukti" : "belum terbukti"}</dd>
+              <dt>Minimum bond</dt><dd className="mono">{fmtFusd(status.minBond)}</dd>
+              <dt>PQC key ownership</dt><dd>{status.possession ? "proven" : "not proven"}</dd>
             </dl>
             {!status.possession && (
               <p className="notice notice-warn">
-                Daftarkan kunci ML-DSA ke chain dulu. Kontrak menolak pendaftaran tanpa kepemilikan terbukti.
+                Register the ML-DSA key on chain first. The contract rejects registration without proven key ownership.
               </p>
             )}
           </div>
         )}
-        <label className="label" htmlFor="store">Nama toko</label>
-        <input id="store" aria-label="Nama toko" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        <label className="label" htmlFor="store">Store name</label>
+        <input id="store" aria-label="Store name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
         <label className="label" htmlFor="bond">Bond (fUSD)</label>
         <input id="bond" aria-label="Bond" className="input mono" inputMode="decimal" value={bond} onChange={(e) => setBond(e.target.value)} />
         <div className="actions">
-          <button className="btn btn-primary" onClick={onRegister}>Daftar (setujui bond, lalu daftar)</button>
+          <button className="btn btn-primary" onClick={onRegister}>Register (approve bond, then register)</button>
         </div>
       </section>
 
       <section className="card" aria-labelledby="s3">
-        <h2 id="s3">3. Keranjang</h2>
-        <label className="label" htmlFor="ih">intentHash (keccak256 mandat, dari pembeli)</label>
+        <h2 id="s3">3. Cart</h2>
+        <label className="label" htmlFor="ih">intentHash (keccak256 of the mandate, from the buyer)</label>
         <input id="ih" aria-label="intentHash" className="input mono" value={intentHash} onChange={(e) => setIntentHash(e.target.value.trim())} />
-        <label className="label" htmlFor="attrs">Atribut (kunci=nilai, pisah koma)</label>
+        <label className="label" htmlFor="attrs">Attributes (key=value, comma-separated)</label>
         <input id="attrs" aria-label="Atribut" className="input" value={attrs} onChange={(e) => setAttrs(e.target.value)} />
         <label className="label" htmlFor="total">Total (fUSD)</label>
         <input id="total" aria-label="Total" className="input mono" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
-        <label className="label" htmlFor="qty">Jumlah barang</label>
+        <label className="label" htmlFor="qty">Item quantity</label>
         <input id="qty" aria-label="Jumlah" type="number" min={1} className="input" value={qty} onChange={(e) => setQty(Number(e.target.value))} />
-        <label className="label" htmlFor="shipby">Kirim paling lambat (unix)</label>
-        <input id="shipby" aria-label="Kirim paling lambat" className="input mono" value={shipBy} onChange={(e) => setShipBy(e.target.value)} />
+        <label className="label" htmlFor="shipby">Ship by (unix)</label>
+        <input id="shipby" aria-label="Ship by" className="input mono" value={shipBy} onChange={(e) => setShipBy(e.target.value)} />
         <div className="actions">
-          <button className="btn btn-primary" onClick={onSignCart}>Tanda tangani keranjang</button>
+          <button className="btn btn-primary" onClick={onSignCart}>Sign cart</button>
         </div>
         {share && (
           <div data-testid="cart-status" className="card" style={{ padding: 12 }}>
-            <p className="notice">Keranjang ditandatangani. Bagikan tautan ini ke pembeli.</p>
-            <label className="label" htmlFor="link">Tautan keranjang</label>
-            <input id="link" readOnly aria-label="Tautan keranjang" className="input mono" value={link} onFocus={(e) => e.currentTarget.select()} />
+            <p className="notice">Cart signed. Share this link with the buyer.</p>
+            <label className="label" htmlFor="link">Cart link</label>
+            <input id="link" readOnly aria-label="Cart link" className="input mono" value={link} onFocus={(e) => e.currentTarget.select()} />
             <div className="actions">
-              <button className="btn" onClick={() => navigator.clipboard?.writeText(link).catch(() => undefined)}>Salin tautan</button>
+              <button className="btn" onClick={() => navigator.clipboard?.writeText(link).catch(() => undefined)}>Copy link</button>
             </div>
             <details>
-              <summary className="notice" style={{ cursor: "pointer" }}>Detail teknis: JSON keranjang</summary>
-              <textarea readOnly aria-label="JSON keranjang" className="textarea mono" rows={5}
+              <summary className="notice" style={{ cursor: "pointer" }}>Technical details: cart JSON</summary>
+              <textarea readOnly aria-label="Cart JSON" className="textarea mono" rows={5}
                 value={JSON.stringify(share, null, 2)} />
             </details>
           </div>
@@ -247,29 +247,29 @@ export default function MerchantDashboard() {
       </section>
 
       <section className="card" aria-labelledby="s4">
-        <h2 id="s4">4. Klaim kirim</h2>
-        <label className="label" htmlFor="oid">ID order</label>
-        <input id="oid" aria-label="ID order" className="input mono" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="ID order" />
-        <label className="label" htmlFor="courier">Kurir</label>
-        <input id="courier" aria-label="Kurir" className="input" value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Kurir (mis. JNE)" />
-        <label className="label" htmlFor="waybill">Nomor resi</label>
-        <input id="waybill" aria-label="Nomor resi" className="input mono" value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Nomor resi" />
+        <h2 id="s4">4. Ship claim</h2>
+        <label className="label" htmlFor="oid">Order ID</label>
+        <input id="oid" aria-label="Order ID" className="input mono" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Order ID" />
+        <label className="label" htmlFor="courier">Courier</label>
+        <input id="courier" aria-label="Courier" className="input" value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier (e.g. JNE)" />
+        <label className="label" htmlFor="waybill">Tracking number</label>
+        <input id="waybill" aria-label="Tracking number" className="input mono" value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Tracking number" />
         <div className="actions">
-          <button className="btn btn-primary" onClick={onShipClaim}>Kirim klaim kirim</button>
-          <Link className="btn" href="/order">Lihat status order</Link>
+          <button className="btn btn-primary" onClick={onShipClaim}>Submit ship claim</button>
+          <Link className="btn" href="/order">View order status</Link>
         </div>
       </section>
 
       {txs.length > 0 && (
         <section className="card" aria-labelledby="txs" data-testid="tx-list">
-          <h2 id="txs">Status transaksi</h2>
+          <h2 id="txs">Transaction status</h2>
           <ul className="steps" style={{ gap: 10 }}>
             {txs.map((t) => (
               <li key={t.hash} data-testid="tx-row" style={{ gridTemplateColumns: "1fr" }}>
                 <div>
                   <strong>{t.label}</strong>{" "}
                   <span className={`chip ${t.state === "ok" ? "chip-ok" : t.state === "failed" ? "chip-fail" : "chip-pending"}`}>
-                    {t.state === "ok" ? "berhasil" : t.state === "failed" ? "gagal" : "menunggu"}
+                    {t.state === "ok" ? "succeeded" : t.state === "failed" ? "failed" : "pending"}
                   </span>
                   <p style={{ margin: "4px 0 0" }}><HashValue value={t.hash} /></p>
                   {t.reason && <p className="notice">{t.reason}</p>}

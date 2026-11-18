@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   const json = await req.json().catch(() => null);
   const parsed = Body.safeParse(json);
   if (!parsed.success) {
-    return Response.json({ status: "failed", reason: "body tidak valid", issues: parsed.error.issues.map((i) => i.message) }, { status: 400 });
+    return Response.json({ status: "failed", reason: "invalid body", issues: parsed.error.issues.map((i) => i.message) }, { status: 400 });
   }
   const cfg = readEnv();
   if ("missing" in cfg) {

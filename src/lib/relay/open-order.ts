@@ -53,11 +53,11 @@ export async function relayOpenOrder(body: OpenOrderBody, env: RelayEnv): Promis
     [mandate] = decodeAbiParameters([mandateTuple], body.mandateMsg) as unknown as [typeof mandate];
     [cart] = decodeAbiParameters([cartTuple], body.cartMsg) as unknown as [typeof cart];
   } catch {
-    return { http: 422, body: { status: "failed", reason: "mandateMsg atau cartMsg tidak bisa didekode" } };
+    return { http: 422, body: { status: "failed", reason: "mandateMsg or cartMsg cannot be decoded" } };
   }
   if (!isAddressEqual(mandate.escrow as Hex, env.escrow) || !isAddressEqual(cart.escrow as Hex, env.escrow)
     || mandate.chainId !== CHAIN_ID_EVM || cart.chainId !== CHAIN_ID_EVM) {
-    return { http: 422, body: { status: "failed", reason: "domain (escrow atau chainId) tidak cocok dengan kontrak ini" } };
+    return { http: 422, body: { status: "failed", reason: "domain (escrow or chainId) does not match this contract" } };
   }
 
   const cartHash = keccak256(body.cartMsg);
@@ -73,7 +73,7 @@ export async function relayOpenOrder(body: OpenOrderBody, env: RelayEnv): Promis
     agentSeedHex: env.agentSeedHex, account: env.agentAddress, to: env.escrow, dataHex: data, signedGas: SIGNED_GAS, relayer,
   });
   if (res.stage === "timeout") {
-    return { http: 202, body: { status: "pending", txHash: res.txhash, reason: "tx belum masuk blok dalam batas tunggu" } };
+    return { http: 202, body: { status: "pending", txHash: res.txhash, reason: "tx not included in a block within the wait limit" } };
   }
   if (res.stage === "checktx") {
     return { http: 422, body: { status: "failed", txHash: res.txhash, reason: `tx ditolak sebelum blok, code ${res.code}: ${res.log ?? ""}` } };

@@ -64,7 +64,7 @@ export async function parseText(text: string, llm: LlmClient, opts: HandlerOpts)
   const parsed = ParseProposal.safeParse(normalizeTypes(extractJson(raw)));
   if (!parsed.success) return { http: 422, body: { error: "DRAFT_INVALID", issues: parsed.error.issues.map((i) => i.path.join(".") + ": " + i.message) } };
   const merchant = opts.catalog.find((c) => c.id === parsed.data.merchantId);
-  if (!merchant) return { http: 422, body: { error: "DRAFT_INVALID", issues: ["merchantId: tidak ada di katalog aktif"] } };
+  if (!merchant) return { http: 422, body: { error: "DRAFT_INVALID", issues: ["merchantId: not in the active catalog"] } };
   const p = parsed.data;
   const draft = MandateDraft.parse({
     chainId: 9800,

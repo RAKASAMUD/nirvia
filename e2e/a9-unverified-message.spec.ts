@@ -14,7 +14,7 @@ test("pesan dengan tanda tangan salah: tidak terverifikasi dan tombol terima non
   const box = page.getByLabel("JSON penawaran merchant");
   await box.fill(tampered);
   await expect(page.getByTestId("message-badge")).toContainText("Tidak terverifikasi");
-  await expect(page.getByRole("button", { name: "Terima penawaran" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Accept offer" })).toBeDisabled();
 });
 
 test("pesan asli: terverifikasi", async ({ page }) => {
