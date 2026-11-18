@@ -1,0 +1,98 @@
+{
+  "at": "2026-11-18T00:25:20.468Z",
+  "chain": "qorechain-diana",
+  "account": "qor16hzcleyeqq847qaawjmfjlp0dde8nlgnvx9lzc",
+  "signingKey": "authenticator aktif agent-ed25519-relink (pubkey cocok dengan seed env, seed tidak dicetak)",
+  "prodEscrow": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64",
+  "selector": "0x1521e685",
+  "ruleTxs": [
+    {
+      "note": "koreksi: selector salah (spike 0x3dcbae65), jangan dipakai",
+      "txhash": "C2E6B3C213E3D466E3CC28229226F17B6EE2C6A72C6D4523E43F68D21339B004",
+      "code": 0
+    },
+    {
+      "note": "rule final: selector produksi, dibaca ulang dari REST",
+      "txhash": "A05714D20B1105418E6C410F384B3F6830A418623D4855427E0860A12679BC53",
+      "code": 0
+    }
+  ],
+  "ruleReadBackAfter": {
+    "rules": [
+      {
+        "id": "agent-evm",
+        "daily_limit": "2000000",
+        "per_tx_limit": "1000000",
+        "allowed_denoms": [
+          "uqor"
+        ],
+        "enabled": true,
+        "allowed_evm_calls": [
+          "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64/0x1521e685"
+        ],
+        "denom_limits": []
+      }
+    ],
+    "authenticator_rules": []
+  },
+  "matrix": [
+    {
+      "label": "(a) selector di luar allowlist pada ESCROW produksi (approve)",
+      "txhash": "0764021B44E9239CD264CA0257FA9EB6375B2333ABC57F12D575EC088934E81A",
+      "code": 0,
+      "outcome": "execution-failed",
+      "reason": {
+        "account": "qor16hzcleyeqq847qaawjmfjlp0dde8nlgnvx9lzc",
+        "lane": "evm",
+        "nonce": "16",
+        "reason": "a linked key with a spending rule may call 0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64 with data only if the rule lists the call in allowed_evm_calls (or lists the token as \"erc20/0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64\" for a token transfer or approval): authenticator not permitted for this action",
+        "msg_index": "0"
+      },
+      "rawLog": null,
+      "balance": {
+        "agentDelta": "0",
+        "ownerDelta": "0"
+      },
+      "allowlistedContract": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64"
+    },
+    {
+      "label": "(b) transfer fUSD produksi (kontrak tidak di-allow)",
+      "txhash": "739C3DDAABD76378942147E9003CFA604DAB25972D4860E83191D28EBDEFDB08",
+      "code": 0,
+      "outcome": "execution-failed",
+      "reason": {
+        "account": "qor16hzcleyeqq847qaawjmfjlp0dde8nlgnvx9lzc",
+        "lane": "evm",
+        "nonce": "17",
+        "reason": "a linked key with a spending rule may call 0x97143B771D34ddb9130b807b135Ae675A5a963CA with data only if the rule lists the call in allowed_evm_calls (or lists the token as \"erc20/0x97143B771D34ddb9130b807b135Ae675A5a963CA\" for a token transfer or approval): authenticator not permitted for this action",
+        "msg_index": "0"
+      },
+      "rawLog": null,
+      "balance": {
+        "agentDelta": "0",
+        "ownerDelta": "0"
+      },
+      "allowlistedContract": "0x97143B771D34ddb9130b807b135Ae675A5a963CA"
+    },
+    {
+      "label": "(c) kontrol: openOrder ESCROW produksi (di-allow), argumen dummy",
+      "txhash": "FEB143B5C17C81295A54FAD2999FDB7D8C0E2CB073B775B318B8420D352C5BC7",
+      "code": 0,
+      "outcome": "execution-failed",
+      "reason": {
+        "account": "qor16hzcleyeqq847qaawjmfjlp0dde8nlgnvx9lzc",
+        "lane": "evm",
+        "nonce": "18",
+        "reason": "execution reverted: evm transaction execution failed",
+        "msg_index": "0"
+      },
+      "rawLog": null,
+      "balance": {
+        "agentDelta": "0",
+        "ownerDelta": "0"
+      },
+      "allowlistedContract": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64"
+    }
+  ],
+  "verdict": "(a) dan (b) ditolak authenticator, delta 0. (c) lolos allowlist dan sampai EVM, revert karena argumen dummy. openOrder sukses lewat relay belum terbukti."
+}
