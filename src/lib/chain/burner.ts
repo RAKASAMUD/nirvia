@@ -1,4 +1,4 @@
-import { createPublicClient, createWalletClient, http, hexToBytes, bytesToHex, parseAbi, type Hex } from "viem";
+import { createPublicClient, createWalletClient, http, hexToBytes, bytesToHex, parseAbi, type Abi, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { secp256k1 } from "@noble/curves/secp256k1";
 import { qorechainTestnet } from "@/lib/chain/testnet";
@@ -99,11 +99,13 @@ export async function registerPqc(rec: BurnerRecord) {
   return sendCosmosTx(rec, [msg], "classical", 400000);
 }
 
-// Jendela EVM sempit: hanya kontrak fUSD, 1 tx, batas nilai 0.1 QOR (biaya gas ikut dihitung), 300 blok.
-export async function openWindow(rec: BurnerRecord, fusd: Hex) {
+// Jendela EVM sempit: hanya kontrak yang disebut, 1 tx per kontrak, batas nilai 0.1 QOR (biaya gas ikut dihitung), 300 blok.
+// Default hanya fUSD (approve ke escrow). Sengketa: [fUSD, Court] = approve deposit + openDispute.
+export async function openWindow(rec: BurnerRecord, fusd: Hex, extraTargets: Hex[] = []) {
   const sdk = await import("@qorechain/sdk");
   const d = await deriveBurner(rec);
-  const msg = sdk.msg.pqc.openEvmWindow({ sender: d.cosmos, blocks: "300", maxTxs: "1", maxValue: "100000", nativeOnly: false, allowedTargets: [fusd] } as never);
+  const targets = [fusd, ...extraTargets];
+  const msg = sdk.msg.pqc.openEvmWindow({ sender: d.cosmos, blocks: "300", maxTxs: String(targets.length), maxValue: "100000", nativeOnly: false, allowedTargets: targets } as never);
   return sendCosmosTx(rec, [msg], "hybrid", 400000);
 }
 
@@ -125,8 +127,13 @@ export async function readGasQor(evm: Hex): Promise<bigint> {
 }
 
 export async function approveFromBurner(rec: BurnerRecord, token: Hex, spender: Hex, amount: bigint): Promise<Hex> {
+  const abi = parseAbi(["function approve(address spender, uint256 amount) returns (bool)"]);
+  return writeFromBurner(rec, { address: token, abi, functionName: "approve", args: [spender, amount], gas: 300000n });
+}
+
+// Tx EVM dari burner. Kontrak tujuan harus ada di allowedTargets jendela EVM yang hidup.
+export async function writeFromBurner(rec: BurnerRecord, req: { address: Hex; abi: Abi; functionName: string; args: unknown[]; gas: bigint }): Promise<Hex> {
   const account = privateKeyToAccount(rec.evmPk);
   const wallet = createWalletClient({ account, chain: qorechainTestnet, transport: http() });
-  const abi = parseAbi(["function approve(address spender, uint256 amount) returns (bool)"]);
-  return wallet.writeContract({ address: token, abi, functionName: "approve", args: [spender, amount], gas: 300000n } as never);
+  return wallet.writeContract(req as never);
 }

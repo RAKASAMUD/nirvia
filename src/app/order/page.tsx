@@ -2,7 +2,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { createPublicClient, http, parseAbiItem, type Hex } from "viem";
+import { createPublicClient, http, type Hex } from "viem";
+import { readVerdict } from "@/lib/chain/dispute";
+import { DisputePanel } from "./DisputePanel";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { connectWallet, sendViaWallet } from "@/lib/chain/wallet";
 import { txOutcome, fmtFusd, fmtFusdNumber, type TxState } from "@/lib/chain/txstatus";
@@ -49,18 +51,14 @@ async function readOrder(id: string): Promise<{ error?: string; loaded?: Loaded 
     const order = (await client.readContract({ address: ESCROW, abi: escrowAbi, functionName: "orderOf", args: [orderId] })) as unknown as OrderView;
     if (order.state === 0) return { error: "Order does not exist yet." };
     const disputed = (await client.readContract({ address: COURT, abi: courtAbi, functionName: "disputed", args: [orderId] })) as boolean;
+    // RPC membatasi getLogs 10000 blok, jadi putusan dicari per potongan (lihat readVerdict). Hanya kalau ada sengketa.
     let verdict: Loaded["verdict"] = null;
-    try {
-      const logs = await client.getLogs({
-        address: COURT,
-        event: parseAbiItem("event DisputeResolved(uint256 indexed orderId, uint8 outcome, uint256 fine)"),
-        args: { orderId },
-        fromBlock: 0n,
-      });
-      const last = logs[logs.length - 1];
-      if (last) verdict = { outcome: Number(last.args.outcome), fine: last.args.fine as bigint };
-    } catch {
-      verdict = null;
+    if (disputed) {
+      try {
+        verdict = await readVerdict(client, COURT, orderId);
+      } catch {
+        verdict = null;
+      }
     }
     return { loaded: { order, disputed, verdict } };
   } catch (e) {
@@ -185,17 +183,7 @@ function OrderPageInner() {
             </div>
 
             <div className={s.columns}>
-              <div className={s.dispute}>
-                <h3 className={s.h3}>Open a dispute</h3>
-                <div className={s.clause}>
-                  <strong>Not shipped or shipped late</strong>
-                  <span>The only clause the court contract accepts. Your deposit comes back if the claim holds.</span>
-                </div>
-                <p className={s.notice}>Opening a dispute from this page is not wired yet. It needs a signed message.</p>
-                <div className={s.actions}>
-                  <Button disabled title="Not wired into the UI yet. Needs a signed dispute message.">Start dispute (not in UI yet)</Button>
-                </div>
-              </div>
+              <DisputePanel orderId={BigInt(input)} order={o} disputed={loaded.disputed} onDone={() => load(input)} />
 
               <div className={s.verdictCard}>
                 <div className={s.verdictHead}>
