@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { createPublicClient, http, parseAbi } from "viem";
 const pub = createPublicClient({ transport: http("https://evm-testnet.qore.host") });
 const FUSD = "0x97143B771D34ddb9130b807b135Ae675A5a963CA";

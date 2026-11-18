@@ -6,7 +6,7 @@
 // Kontrak yang diizinkan masih alamat spike (0x5c81...). Alamat escrow produksi diganti di Task 16.
 import * as sdk from "@qorechain/sdk";
 import { toFunctionSelector } from "viem";
-import { readEnv, keyBundle, sendEth, REST, UA } from "./lib/chain.mjs";
+import { sendEth, REST, UA } from "./lib/chain.mjs";
 import { ESCROW } from "./lib/evm.mjs";
 import { X_QOR, ownerKeys } from "./lib/agent.mjs";
 

@@ -3,7 +3,7 @@
 import { ed25519 } from "@noble/curves/ed25519";
 import * as sdk from "@qorechain/sdk";
 import { toFunctionSelector, encodeFunctionData } from "viem";
-import { readEnv, keyBundle, sendEth, CHAIN_ID } from "./lib/chain.mjs";
+import { readEnv, sendEth, CHAIN_ID } from "./lib/chain.mjs";
 import { ESCROW } from "./lib/evm.mjs";
 import { escrowAbi } from "./lib/evm.mjs";
 import { X_QOR, ownerKeys, executeAsAgent, record } from "./lib/agent.mjs";

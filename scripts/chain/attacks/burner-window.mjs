@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import * as sdk from "@qorechain/sdk";
-import { createWalletClient, createPublicClient, http, parseAbi, encodeFunctionData, keccak256 } from "viem";
+import { createWalletClient, createPublicClient, http, parseAbi } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { readEnv, keyBundle, sendEth, CHAIN_ID, REST, UA, EVM_RPC } from "../lib/chain.mjs";
 import { deployed, FUSD } from "./evm.mjs";

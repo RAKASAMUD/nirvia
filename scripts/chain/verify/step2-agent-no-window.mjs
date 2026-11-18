@@ -2,7 +2,7 @@
 // Secrets are read from .env.local at runtime and never printed.
 import * as sdk from "@qorechain/sdk";
 import { ed25519 } from "@noble/curves/ed25519";
-import { hexToBytes, toHex } from "viem";
+import { hexToBytes } from "viem";
 import { readEnv, keyBundle, sendEth, CHAIN_ID, REST, UA } from "../lib/chain.mjs";
 import { ESCROW, TOKEN, erc20, encodeFunctionData } from "../lib/evm.mjs";
 

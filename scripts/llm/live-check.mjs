@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
 const BASE = process.env.LIVE_BASE ?? "http://localhost:3200";
-const merchants = JSON.parse(fs.readFileSync(path.join(repo, "data", "catalog", "merchants.json"), "utf8"));
 
 const prompts = [
   "Beli kaos katun ukuran M, maksimal 3 fUSD, kirim paling lambat 7 hari",

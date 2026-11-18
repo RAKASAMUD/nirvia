@@ -4,17 +4,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { keccak256, toHex, encodeFunctionData } from "viem";
+import { keccak256, toHex } from "viem";
 import { deployed, FUSD, artifact, erc20Abi, pub, walletFor } from "./evm.mjs";
 import { ensureWindow } from "./window.mjs";
 import { encodeMandate, encodeCart, encodeShip, attrHash, signBytes, pqcOf, assertChainKey } from "./tuples.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..", "..");
-const ESCROW = deployed.NirviaEscrow, COURT = deployed.NirviaCourt, REG = deployed.NirviaRegistry;
+const ESCROW = deployed.NirviaEscrow, COURT = deployed.NirviaCourt;
 const escrowAbi = artifact("NirviaEscrow");
 const courtAbi = artifact("NirviaCourt");
-const regAbi = artifact("NirviaRegistry");
 const CHAIN_ID = 9800n;
 const GAS = 3_000_000n;
 const results = [];
@@ -89,7 +88,7 @@ const day = ts + 86400n;
 // B1: pesanan sukses (baseline). Total 40 fUSD, di bawah bond 100.
 const M1 = signedMandate({ maxTotal: 60_000_000n, deliverBy: day, expiry: day });
 const C1 = signedCart({ merchant, intentHash: keccak256(M1.mandateMsg), total: 40_000_000n, shipBy: ts + 3600n }, "MERCHANT");
-const b1 = await send("B1 openOrder sukses (baseline) total 40", "AGENTEOA", openOrderReq(M1.mandateMsg, M1.mandateSig, C1.cartMsg, C1.cartSig));
+await send("B1 openOrder sukses (baseline) total 40", "AGENTEOA", openOrderReq(M1.mandateMsg, M1.mandateSig, C1.cartMsg, C1.cartSig));
 const O1 = await orderIdOf(C1.cartMsg);
 
 // A1: cart melebihi maxTotal mandat (total 30 > maxTotal 20). Outstanding 40+30 masih di bawah bond.

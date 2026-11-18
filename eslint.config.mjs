@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Project-specific: agent skill files and one-off spikes are not app code (see CLAUDE.md, spikes/ and .claude/ are read-only here).
+    ".claude/**",
+    "spikes/**",
   ]),
 ]);
 

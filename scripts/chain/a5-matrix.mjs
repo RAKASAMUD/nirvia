@@ -4,10 +4,10 @@
 // (c) kontrol positif: method yang di-allow (ESCROW.openOrder), harus sampai ke EVM
 // Setiap baris: tx hash, code, outcome, event, dan delta saldo fUSD agent dan owner.
 import { privateKeyToAccount } from "viem/accounts";
-import { encodeFunctionData, toFunctionSelector } from "viem";
+import { encodeFunctionData } from "viem";
 import { readEnv } from "./lib/chain.mjs";
 import { pub, TOKEN, ESCROW, erc20, escrowAbi } from "./lib/evm.mjs";
-import { executeAsAgent, record, X_QOR } from "./lib/agent.mjs";
+import { executeAsAgent, record } from "./lib/agent.mjs";
 
 const AGENT_EVM = "0xd5c58fe499000f5f03bd74b6997c2f6b7279fd13";
 const OWNER_EVM = privateKeyToAccount(readEnv().DEPLOYER_PRIVATE_KEY).address;

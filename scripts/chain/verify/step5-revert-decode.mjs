@@ -1,10 +1,9 @@
 // Task 0 Step 5: does the RPC return revert data for a tampered cart, and can viem decode the custom error?
 // eth_call only (no gas, no tx). Uses the spike escrow ABI. Secrets are read at runtime and never printed.
 import * as sdk from "@qorechain/sdk";
-import { hexToBytes, toHex, decodeErrorResult, parseAbi, encodeFunctionData, BaseError } from "viem";
+import { toHex, decodeErrorResult, parseAbi, encodeFunctionData, BaseError } from "viem";
 import { readEnv, keyBundle } from "../lib/chain.mjs";
 import { pub, ESCROW, escrowAbi } from "../lib/evm.mjs";
-import { ed25519 } from "@noble/curves/ed25519";
 
 const env = readEnv();
 const keys = keyBundle({ privateKeyHex: env.DEPLOYER_PRIVATE_KEY, pqcSeedHex: env.PQC_SEED_OWNER });

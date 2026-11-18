@@ -7,7 +7,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { encodeFunctionData, getAddress } from "viem";
 import { readEnv } from "./lib/chain.mjs";
 import { pub } from "./lib/evm.mjs";
-import { executeAsAgent, X_QOR } from "./lib/agent.mjs";
+import { executeAsAgent } from "./lib/agent.mjs";
 
 const deployed = JSON.parse(fs.readFileSync(new URL("../../deployments/qorechain-diana.json", import.meta.url), "utf8"));
 const ESCROW = getAddress(deployed.contracts.NirviaEscrow);
