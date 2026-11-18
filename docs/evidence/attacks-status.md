@@ -38,5 +38,7 @@ Catatan per baris:
 ## Temuan terbuka
 
 - Jalur relay produksi lewat `X_QOR` belum terbukti on-chain (lihat D13 dan relay-pqc-research).
-- Authenticator `agent-ed25519-relink` masih aktif dengan permission `evm`. Itu kunci agent yang dipakai relay. Dicabut hanya kalau koordinator memutuskan.
-- Satu tx no-op tidak sengaja terkirim saat diagnosis window (panggilan view lewat writeContract). Tidak berdampak pada bukti, hash tidak dicatat.
+- Authenticator aktif = 1: `agent-ed25519-relink` (ed25519, permission `evm`). Keputusan koordinator: tetap aktif, karena kunci relay produksi.
+- Rule agent (read-back `spending_rules`, `agent-evm`): `daily_limit` 2000000 uqor, `per_tx_limit` 1000000 uqor, `allowed_denoms` hanya `uqor`, `denom_limits` kosong, `allowed_evm_calls` = `0x5c817A22039D1F3f1FC4f85a7A214aa35AC74C4F/0x3dcbae65`.
+- **Temuan:** `0x5c817A22…` adalah escrow SPIKE (`scripts/chain/lib/evm.mjs`), bukan escrow produksi `0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64`. Akibatnya relay produksi ke escrow produksi tidak diizinkan rule ini. Perlu keputusan koordinator sebelum relay produksi diuji. Mengubah rule butuh tx `MsgUpdateSpendingRules` dari owner. Belum diubah.
+- Satu tx no-op tidak sengaja terkirim saat diagnosis (panggilan view `isActive` lewat writeContract, dari akun agent). Hash: `0x74e6e9bbf4fa99e4626bd5aae899177c6673add6eda338039c7762cab93f7e9f`, blok 10269337, status `0x1`. Tidak berdampak pada bukti A2 (blok 10269365). Dicari dengan memindai blok dari akun agent ke registry.
