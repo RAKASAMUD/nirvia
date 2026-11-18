@@ -4,7 +4,9 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createPublicClient, http, type Hex } from "viem";
 import { readVerdict } from "@/lib/chain/dispute";
+import { returnAbi } from "@/lib/chain/returns";
 import { DisputePanel } from "./DisputePanel";
+import { ReturnPanel } from "./ReturnPanel";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { connectWallet, sendViaWallet } from "@/lib/chain/wallet";
 import { txOutcome, fmtFusd, fmtFusdNumber, type TxState } from "@/lib/chain/txstatus";
@@ -40,7 +42,7 @@ const LAYERS: [string, string, string][] = [
   ["A9 cart signed by another key", "Escrow openOrder", "InvalidCartSignature"],
 ];
 
-type Loaded = { order: OrderView; disputed: boolean; verdict: { outcome: number; fine: bigint } | null };
+type Loaded = { order: OrderView; disputed: boolean; verdict: { outcome: number; fine: bigint } | null; returnWindow: bigint };
 
 // Membaca order dari chain tanpa mengubah state. Hasilnya diterapkan oleh pemanggil.
 async function readOrder(id: string): Promise<{ error?: string; loaded?: Loaded }> {
@@ -60,7 +62,8 @@ async function readOrder(id: string): Promise<{ error?: string; loaded?: Loaded 
         verdict = null;
       }
     }
-    return { loaded: { order, disputed, verdict } };
+    const returnWindow = await client.readContract({ address: ESCROW, abi: returnAbi, functionName: "returnWindow" });
+    return { loaded: { order, disputed, verdict, returnWindow } };
   } catch (e) {
     return { error: `Failed to read order: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}` };
   }
@@ -199,20 +202,20 @@ function OrderPageInner() {
                   <span>If not shipped, or shipped late</span>
                   <strong>Refund to you, merchant fined, deposit returned</strong>
                 </div>
-                <div className={s.actions}>
-                  {/* Sengketa diputus dalam tx yang sama (Court.openDispute), jadi tidak ada status "sengketa menunggu".
-                      Release hanya untuk state Shipped; kontrak menolak (DisputeWindowOpen) sebelum jendela sengketa lewat. */}
-                  {stateIdx === 2 && (
+                {/* Sengketa diputus dalam tx yang sama (Court.openDispute), jadi tidak ada status "sengketa menunggu".
+                    Release hanya untuk state Shipped tanpa retur menunggu (ReturnPending); kontrak menolak
+                    (DisputeWindowOpen) sebelum jendela sengketa lewat. */}
+                {stateIdx === 2 && o.returnStatus !== 1 && (
+                  <div className={s.actions}>
                     <Button onClick={onRelease} disabled={busy} title="Pays the escrowed total to the merchant. Allowed after the dispute window closes.">
                       Release to merchant
                     </Button>
-                  )}
-                  <Button variant="ghost" disabled title="Escrow startReturn needs a buyer-signed return message. Not wired into the UI yet.">
-                    Request a return (not in UI yet)
-                  </Button>
-                </div>
+                  </div>
+                )}
               </div>
             </div>
+
+            <ReturnPanel orderId={BigInt(input)} order={o} returnWindow={loaded.returnWindow} onDone={() => load(input)} />
 
             {loaded.verdict ? (
               <p className={s.notice} data-testid="verdict">Court verdict: {OUTCOME_LABEL[loaded.verdict.outcome] ?? "unknown"}. Fine: {fmtFusd(loaded.verdict.fine)}.</p>

@@ -43,4 +43,5 @@ export const courtAbi = [
 export type OrderView = {
   buyer: `0x${string}`; merchant: `0x${string}`; total: bigint; shipBy: bigint; shippedAt: bigint; state: number;
   paidAt: bigint; intentHash: `0x${string}`; cartHash: `0x${string}`; shipHash: `0x${string}`;
+  returnStatus: number; returnedAt: bigint;
 };
