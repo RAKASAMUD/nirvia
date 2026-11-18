@@ -3,7 +3,7 @@
 Chain `qorechain-diana`, EVM chain ID 9800. Kontrak dari deploy Task 16 (`deployments/qorechain-diana.json`):
 Registry `0x2F4f3950f43F3e0ce6ad96e3A1217407EC52238E`, Escrow `0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64`, Court `0xcE9ba2d950d0F25270BF08A8484E568fF5cC6062`. Token fUSD resmi `0x97143B771D34ddb9130b807b135Ae675A5a963CA` (6 desimal).
 
-Parameter: `minBond` 100 fUSD, `k` 1, `deposit` 5 fUSD, denda merchant 20 fUSD (D1, D2). `disputeWindow` 120 detik, `returnWindow` 600 detik (demo, D3). `withdrawDelay` 120 detik (default saya, belum diputuskan).
+Parameter: `minBond` 100 fUSD, `k` 1, `deposit` 5 fUSD, denda merchant 20 fUSD (D1, D2). `disputeWindow` 120 detik, `returnWindow` 600 detik (demo, D3). `withdrawDelay` 120 detik (nilai on-chain, dibaca dari `NirviaRegistry.withdrawDelay()` di testnet `qorechain-diana`, pembacaan terakhir pada pemeriksaan parameter README).
 
 ## Jalur yang dipakai
 

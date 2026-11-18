@@ -38,15 +38,14 @@ function OrderPageInner() {
   const [tx, setTx] = useState<{ hash: Hex; state: TxState; reason?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function load(id: string) {
-    setError(null);
-    setLoaded(null);
-    if (!ESCROW || !COURT) return setError("Escrow or court address is not configured.");
-    if (!/^\d+$/.test(id)) return setError("Order ID must be a number.");
+  // Membaca order dari chain tanpa mengubah state. Hasilnya diterapkan oleh pemanggil.
+  async function readOrder(id: string): Promise<{ error?: string; loaded?: Loaded }> {
+    if (!ESCROW || !COURT) return { error: "Escrow or court address is not configured." };
+    if (!/^\d+$/.test(id)) return { error: "Order ID must be a number." };
     const orderId = BigInt(id);
     try {
       const order = (await client.readContract({ address: ESCROW, abi: escrowAbi, functionName: "orderOf", args: [orderId] })) as unknown as OrderView;
-      if (order.state === 0) return setError("Order does not exist yet.");
+      if (order.state === 0) return { error: "Order does not exist yet." };
       const disputed = (await client.readContract({ address: COURT, abi: courtAbi, functionName: "disputed", args: [orderId] })) as boolean;
       let verdict: Loaded["verdict"] = null;
       try {
@@ -61,14 +60,27 @@ function OrderPageInner() {
       } catch {
         verdict = null;
       }
-      setLoaded({ order, disputed, verdict });
+      return { loaded: { order, disputed, verdict } };
     } catch (e) {
-      setError(`Failed to read order: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`);
+      return { error: `Failed to read order: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}` };
     }
   }
 
+  function applyResult(r: { error?: string; loaded?: Loaded }) {
+    if (r.error) setError(r.error);
+    else if (r.loaded) setLoaded(r.loaded);
+  }
+
+  async function load(id: string) {
+    setError(null);
+    setLoaded(null);
+    applyResult(await readOrder(id));
+  }
+
   useEffect(() => {
-    if (search.get("id")) void load(search.get("id") as string);
+    const id = search.get("id");
+    // Hasil diterapkan di callback promise, bukan sinkron di dalam effect.
+    if (id) void readOrder(id).then(applyResult);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
