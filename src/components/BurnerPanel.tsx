@@ -1,40 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPublicClient, http, formatEther, type Hex } from "viem";
-import { qorechainTestnet } from "@/lib/chain/testnet";
-import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
+import { formatEther, type Hex } from "viem";
 import { HashValue } from "@/components/HashValue";
 import { loadRaw, saveRaw } from "@/lib/pq/keystore";
 import {
-  approveFromBurner, createBurnerRecord, deriveBurner, openWindow, pqcRegistered, readGasQor, readWindow, registerPqc,
+  createBurnerRecord, deriveBurner, openWindow, pqcRegistered, readGasQor, readWindow, registerPqc,
   type BurnerRecord, type WindowView,
 } from "@/lib/chain/burner";
 
 // Wallet burner (D15 diperluas, keputusan koordinator msg_8f2e140a411b).
 // Kunci dibuat di browser, disimpan di IndexedDB, tidak pernah dikirim ke server.
-const KEY_ID = "burner";
-const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
+// Langkah 3 (setup) ada di sini. Tombol Approve ada di BurnerApprove (langkah 4).
+export const BURNER_KEY_ID = "burner";
 
 type Props = {
   token?: Hex;
-  spender?: Hex;
-  amount?: bigint | null;
   onBuyer: (evm: Hex) => void;
 };
 
 type Info = { evm: Hex; cosmos: string; gasQor: string; registered: boolean; window: WindowView | null };
 
-export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
+export function BurnerPanel({ token, onBuyer }: Props) {
   const [rec, setRec] = useState<BurnerRecord | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [approve, setApprove] = useState<{ hash: Hex; state: TxState; reason?: string } | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    loadRaw<BurnerRecord>(KEY_ID)
+    loadRaw<BurnerRecord>(BURNER_KEY_ID)
       .then((r) => setRec(r))
       .catch(() => setMsg("Browser storage is not accessible. The burner wallet cannot be created here."))
       .finally(() => setReady(true));
@@ -58,7 +53,7 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
   async function onCreate() {
     const r = createBurnerRecord();
     try {
-      await saveRaw(KEY_ID, r);
+      await saveRaw(BURNER_KEY_ID, r);
     } catch {
       return setMsg("Failed to save the burner wallet in the browser.");
     }
@@ -83,26 +78,9 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
     setBusy(false);
   }
 
-  async function onApprove() {
-    if (!rec || !token || !spender || !amount) return;
-    setBusy(true);
-    try {
-      const hash = await approveFromBurner(rec, token, spender, amount);
-      setApprove({ hash, state: "pending" });
-      const o = await txOutcome(client, hash);
-      setApprove({ hash, state: o.state, reason: o.reason });
-    } catch (e) {
-      setApprove({ hash: "0x" as Hex, state: "failed", reason: e instanceof Error ? e.message.slice(0, 160) : "gagal" });
-    } finally {
-      setBusy(false);
-    }
-    if (rec) await refresh(rec);
-  }
-
   if (!ready) return null;
 
   const live = info?.window?.live === true;
-  const chipApprove = approve?.state === "ok" ? "chip-ok" : approve?.state === "failed" ? "chip-fail" : "chip-pending";
 
   return (
     <section className="card" aria-labelledby="burner" data-testid="burner-panel" style={{ padding: 12 }}>
@@ -160,23 +138,7 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
                 Open EVM window
               </button>
             )}
-            {live && (
-              <button className="ui-btn ui-btn-primary" disabled={busy || !token || !spender || !amount}
-                onClick={onApprove}>
-                Approve fUSD to escrow{amount ? ` (${fmtFusd(amount)})` : ""}
-              </button>
-            )}
           </div>
-
-          {approve && (
-            <div data-testid="burner-approve">
-              <span className={`chip ${chipApprove}`}>
-                {approve.state === "ok" ? "approve succeeded" : approve.state === "failed" ? "approve failed" : "approve pending"}
-              </span>
-              {approve.hash !== "0x" && <p data-testid="burner-approve-hash" data-full={approve.hash} style={{ margin: "4px 0 0" }}><HashValue value={approve.hash} label="approve" /></p>}
-              {approve.reason && <p className="notice">{approve.reason}</p>}
-            </div>
-          )}
         </>
       )}
 

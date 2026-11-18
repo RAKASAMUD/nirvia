@@ -255,6 +255,15 @@ select {
 }
 
 /* ===== Komponen UI (ui-spec): tombol, chip, info, detail teknis, header ===== */
+/* Label panjang (mis. angka fUSD) boleh dipatah, supaya tombol tidak melebar dari layar. */
+.ui-btn-wrap {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
 .ui-btn {
   display: inline-flex;
   align-items: center;

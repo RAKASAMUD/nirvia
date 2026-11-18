@@ -52,9 +52,11 @@ async function mandateFlow(page: Page, draft: object) {
   await expect(page.getByTestId("draft")).toBeVisible();
   await page.getByLabel("Buyer wallet address").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
   await page.getByRole("button", { name: "Sign mandate" }).click();
-  // Setelah tanda tangan, langkah 3 menutup (done) dan panel burner ada di dalamnya. Cukup cek ada di DOM.
+  // Setelah tanda tangan, langkah 3 menutup (done) dan panel setup burner ada di dalamnya. Cukup cek ada di DOM.
   await expect(page.getByTestId("signature-status")).toContainText("Signed");
   await expect(page.getByTestId("burner-panel")).toBeAttached();
+  // Approve ada di langkah 4, yang terbuka setelah sign.
+  await expect(page.getByTestId("burner-approve-panel")).toBeVisible();
   // Dua "Technical details" di halaman (langkah 3 dan 5). Ambil yang berisi kotak JSON penawaran.
   await page.locator("details", { has: page.getByLabel("Merchant offer JSON") }).locator("summary").click();
   await page.getByLabel("Merchant offer JSON").fill("{\"cartMsg\":\"0x00\",\"cartSig\":\"0x00\",\"merchantPk\":\"0x00\"}");

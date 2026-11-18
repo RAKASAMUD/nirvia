@@ -412,6 +412,10 @@
 .walletPill {
   display: inline-flex;
   align-items: center;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--green);

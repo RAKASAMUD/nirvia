@@ -11,6 +11,7 @@ import type { MandateDraft } from "@/lib/mandate/schema";
 import { verifyMessage } from "@/lib/pq/verify";
 import { MessageBadge } from "@/components/MessageBadge";
 import { BurnerPanel } from "@/components/BurnerPanel";
+import { BurnerApprove } from "@/components/BurnerApprove";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
@@ -259,7 +260,7 @@ function MandatePageInner() {
                   <label className={s.label} htmlFor="buyer">Buyer wallet address</label>
                   <input id="buyer" aria-label="Buyer wallet address" className={`${s.field} ${s.mono}`}
                     value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
-                  <BurnerPanel token={FUSD} spender={ESCROW} amount={mandate?.maxTotal ?? null} onBuyer={(a) => setBuyer(a)} />
+                  <BurnerPanel token={FUSD} onBuyer={(a) => setBuyer(a)} />
 
                   <div className={s.signRow}>
                     <span className={s.signed}>
@@ -300,8 +301,11 @@ function MandatePageInner() {
 
             <Step n={4} title="Approve escrow" state={stepApprove} summary="Opens after you sign">
               <p className={s.hint}>
-                Approve the fUSD cap to escrow with the burner wallet panel above. The EVM window must be open first.
+                Approve the fUSD cap to escrow from the burner wallet. Its EVM address must be the buyer in your signed mandate, and the EVM window must be open.
               </p>
+              {mandate && FUSD && ESCROW && (
+                <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} />
+              )}
             </Step>
 
             <Step n={5} title="Accept merchant offer" state={stepAccept} summary="Opens after approval">

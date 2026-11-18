@@ -63,12 +63,14 @@ test.describe("wallet burner di testnet", () => {
     await expect(page.getByLabel("Buyer wallet address")).toHaveValue(evm);
 
     await page.getByRole("button", { name: "Sign mandate" }).click();
-    await expect(page.getByTestId("signature-status")).toBeVisible();
+    await expect(page.getByTestId("signature-status")).toContainText("Signed");
 
-    await panel.getByRole("button", { name: /Approve fUSD to escrow/ }).click();
+    // Approve ada di langkah 4 (panel terpisah). Setelah sign, langkah 3 menutup, jadi jangan pakai panel setup.
+    const approvePanel = page.getByTestId("burner-approve-panel");
+    await approvePanel.getByRole("button", { name: /Approve fUSD to escrow/ }).click();
     await expect(page.getByTestId("burner-approve")).toContainText("approve succeeded", { timeout: 300_000 });
     const approveHash = (await page.getByTestId("burner-approve-hash").getAttribute("data-full")) ?? "";
-    await expect(panel.getByTestId("burner-window")).toContainText("closed", { timeout: 60_000 });
+    await expect(approvePanel.getByTestId("burner-approve-window")).toContainText("closed", { timeout: 60_000 });
     await page.screenshot({ path: "docs/screenshots/burner-approve-done.png", fullPage: true });
 
     fs.writeFileSync(
