@@ -1,0 +1,449 @@
+/* Landing page (ui-spec). Mobile first; desktop starts at 861px. */
+
+.wrap {
+  width: min(1240px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+@media (min-width: 861px) {
+  .wrap {
+    width: min(1240px, calc(100% - 80px));
+  }
+}
+
+/* ===== Hero ===== */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.heroArt,
+.heroClip {
+  display: none;
+}
+
+.mobileArt {
+  display: block;
+  margin: 88px 16px 0;
+  border-radius: 20px;
+  overflow: hidden;
+  aspect-ratio: 1376 / 768;
+}
+
+.mobileArt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.heroText {
+  position: relative;
+  padding: 28px 16px 0;
+}
+
+.hold,
+.first {
+  display: block;
+  margin: 0;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(56px, 19.5vw, 120px);
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+}
+
+.hold {
+  position: relative;
+  z-index: 3;
+  color: var(--ink);
+}
+
+.first {
+  position: relative;
+  z-index: 1;
+  color: var(--green);
+}
+
+.tagline {
+  position: relative;
+  z-index: 3;
+  margin: 28px 0 0;
+  font: 700 22px/1.15 var(--font-sans), sans-serif;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+
+.heroBottom {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: 16px;
+  padding: 24px 16px 40px;
+}
+
+.ctas {
+  display: grid;
+  gap: 12px;
+}
+
+.stat {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 2px solid var(--green);
+}
+
+.statNum {
+  font: 800 40px/1 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.navCta {
+  min-height: 40px;
+  padding: 6px 6px 6px 16px;
+  font-size: 15px;
+}
+
+.navCta :global(.ui-btn-arrow) {
+  width: 26px;
+  height: 26px;
+}
+
+@media (min-width: 861px) {
+  .hero {
+    min-height: 900px;
+  }
+
+  .heroArt {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: url("/images/hero.png") center / cover no-repeat;
+  }
+
+  /* Potongan gambar area peti kaca (kanvas 1440x900: x 820, y 190, w 610, h 540), di atas "first." */
+  .heroClip {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: url("/images/hero.png") center / cover no-repeat;
+    clip-path: inset(21.11% 0.69% 18.89% 56.94%);
+    opacity: 0.62;
+    pointer-events: none;
+  }
+
+  .mobileArt {
+    display: none;
+  }
+
+  .heroText {
+    padding: 120px 0 0;
+  }
+
+  .hold,
+  .first {
+    font-size: clamp(120px, 13.6vw, 196px);
+  }
+
+  .first {
+    /* "first." mulai tepat di bawah huruf L: lebar "HO" */
+    padding-left: 2.58em;
+    margin-top: -0.06em;
+  }
+
+  .heroBottom {
+    position: absolute;
+    left: 50%;
+    bottom: 64px;
+    transform: translateX(-50%);
+    width: min(1240px, calc(100% - 80px));
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding: 0;
+  }
+
+  .ctas {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 12px;
+  }
+
+  .stat {
+    min-width: 260px;
+  }
+}
+
+/* ===== Section umum ===== */
+.section {
+  position: relative;
+  padding: 64px 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font: 400 18px/1 var(--font-mono), monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.h2 {
+  margin: 14px 0 0;
+  font: 700 clamp(36px, 4.4vw, 60px)/1.05 var(--font-sans), sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.accent {
+  margin: 4px 0 0;
+  font: 400 clamp(40px, 4.6vw, 62px)/1.05 var(--font-mono), monospace;
+  color: var(--green);
+}
+
+.lede {
+  margin: 16px 0 0;
+  max-width: 560px;
+  font: 400 18px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+/* ===== Cara kerja ===== */
+.cards {
+  display: grid;
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 260px;
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 2px solid var(--green);
+  color: var(--ink);
+}
+
+.cardGreen {
+  background-color: var(--green);
+  background-image: linear-gradient(#1c6230a6, #1c6230a6), url("/images/grain.png");
+  background-size: auto, cover;
+  background-repeat: no-repeat, no-repeat;
+  border: 3px solid #fff;
+  color: #fff;
+}
+
+.cardLime {
+  background: var(--lime);
+  border: 3px solid #fff;
+  color: var(--ink);
+}
+
+.cardStep {
+  margin: 0;
+  font: 400 18px/1 var(--font-mono), monospace;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.cardTitle {
+  margin: 0;
+  font: 700 26px/1.15 var(--font-sans), sans-serif;
+}
+
+.cardBody {
+  margin: 0;
+  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  opacity: 0.92;
+}
+
+.cardGreen .cardBody {
+  color: #fff;
+}
+
+.cardGreen .cardStep {
+  color: var(--lime-soft);
+}
+
+.floatChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media (min-width: 861px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
+  }
+
+  .cards > :nth-child(2) {
+    margin-top: 56px;
+  }
+}
+
+/* ===== Uji dan serangan ===== */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 36px;
+  text-align: center;
+}
+
+.statBig {
+  margin: 0;
+  font: 800 clamp(48px, 6vw, 72px)/1 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.statLabel {
+  margin: 8px auto 0;
+  max-width: 180px;
+  font: 400 16px/1.35 var(--font-sans), sans-serif;
+  color: var(--ink-faint);
+}
+
+.atkGrid {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.atk {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 170px;
+  padding: 22px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 2px solid var(--green);
+  color: var(--ink);
+}
+
+.atkLime {
+  background: var(--lime);
+  border: 3px solid #fff;
+  color: var(--ink);
+}
+
+.atkGreen {
+  background-color: var(--green);
+  background-image: linear-gradient(#1c6230a6, #1c6230a6), url("/images/grain.png");
+  background-size: auto, cover;
+  background-repeat: no-repeat, no-repeat;
+  border: 3px solid #fff;
+  color: #fff;
+}
+
+.atkMuted {
+  background: #e4e7e8;
+  border: 1px solid var(--line-soft);
+  color: var(--ink-dim);
+}
+
+.atkId {
+  margin: 0;
+  font: 400 18px/1 var(--font-mono), monospace;
+  opacity: 0.9;
+}
+
+.atkTitle {
+  margin: 0;
+  font: 600 20px/1.25 var(--font-sans), sans-serif;
+}
+
+.atkNote {
+  margin: 0;
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  opacity: 0.9;
+}
+
+.notice {
+  margin: 28px 0 0;
+  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+@media (min-width: 861px) {
+  .atkGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ===== Penutup gelap ===== */
+.closing {
+  position: relative;
+  overflow: hidden;
+  padding: 72px 0 40px;
+  background-color: var(--green-deep);
+  background-image: url("/images/grain.png");
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: #fff;
+  isolation: isolate;
+}
+
+.closing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0d3a1a80;
+  z-index: -1;
+}
+
+.closingBox {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 48px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  text-align: center;
+}
+
+.closingTitle {
+  margin: 0;
+  font: 700 clamp(32px, 4.4vw, 56px)/1.1 var(--font-sans), sans-serif;
+  color: #fff;
+}
+
+.closingAccent {
+  margin: 0;
+  font: 400 clamp(36px, 4.4vw, 56px)/1.05 var(--font-mono), monospace;
+  color: var(--lime-soft);
+}
+
+.closingBody {
+  margin: 0;
+  max-width: 560px;
+  font: 400 17px/1.5 var(--font-sans), sans-serif;
+  color: #ffffffdd;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 40px;
+  font: 400 18px/1.2 var(--font-mono), monospace;
+  color: var(--lime-soft);
+  text-transform: uppercase;
+}
+
+@media (max-width: 860px) {
+  .closingBox {
+    padding: 32px 16px;
+  }
+}

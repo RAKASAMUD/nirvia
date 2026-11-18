@@ -7,7 +7,18 @@ import { useEffect, useState } from "react";
 export type HeaderTab = { key: string; label: string; href: string };
 
 // Floating glass pill at the top center. Shrinks after the page scrolls.
-export function FloatingHeader({ active, tabs, wallet }: { active: string; tabs: HeaderTab[]; wallet?: ReactNode }) {
+export function FloatingHeader({
+  active,
+  tabs,
+  wallet,
+  landing = false,
+}: {
+  active: string;
+  tabs: HeaderTab[];
+  wallet?: ReactNode;
+  // Landing: on phones the section links hide so the pill still fits with the button.
+  landing?: boolean;
+}) {
   const [shrunk, setShrunk] = useState(false);
 
   useEffect(() => {
@@ -19,7 +30,7 @@ export function FloatingHeader({ active, tabs, wallet }: { active: string; tabs:
   }, []);
 
   return (
-    <header className={`ui-header${shrunk ? " is-shrunk" : ""}`}>
+    <header className={`ui-header${shrunk ? " is-shrunk" : ""}${landing ? " is-landing" : ""}`}>
       <nav className="ui-header-pill" aria-label="Main">
         <Link href="/" className="ui-logo" aria-label="Nirvia home">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

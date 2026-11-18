@@ -492,6 +492,9 @@ select {
   .ui-logo-text {
     display: none;
   }
+  .ui-header.is-landing .ui-tab {
+    display: none;
+  }
   .ui-tab {
     padding: 6px 10px;
     font-size: 16px;
