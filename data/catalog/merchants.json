@@ -1,7 +1,7 @@
 [
   {
     "merchant": "0xDB47B50454C50061a61F2180acA482651478cc5e",
-    "name": "Toko uji (dikelola tim, bukan merchant pilot)",
+    "name": "Test store (team-managed, not a pilot merchant)",
     "items": [
       {
         "sku": "baju-kaos-M",

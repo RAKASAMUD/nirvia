@@ -149,7 +149,7 @@ function MandatePageInner() {
         {key && <p data-testid="key-status" className="notice">Key saved in this browser.</p>}
         {keyError && <p className="notice notice-error">{keyError}</p>}
         <p className="notice notice-warn">
-          MVP warning: the private key is stored in this browser's IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
+          MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
         </p>
       </section>
 

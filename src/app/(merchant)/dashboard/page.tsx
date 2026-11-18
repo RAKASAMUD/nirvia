@@ -178,7 +178,7 @@ export default function MerchantDashboard() {
         </div>
         {key && <p data-testid="merchant-key" className="notice">Merchant key saved in this browser.</p>}
         <p className="notice notice-warn">
-          MVP warning: the private key is stored in this browser's IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
+          MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
         </p>
       </section>
 
