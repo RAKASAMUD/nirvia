@@ -126,8 +126,8 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
       {rec && info && (
         <>
           <dl className="fields">
-            <dt>Alamat EVM</dt><dd data-testid="burner-evm" data-full={info.evm}><HashValue value={info.evm} /></dd>
-            <dt>Alamat qor1</dt><dd data-testid="burner-qor" data-full={info.cosmos}><HashValue value={info.cosmos} /></dd>
+            <dt>EVM address</dt><dd data-testid="burner-evm" data-full={info.evm}><HashValue value={info.evm} /></dd>
+            <dt>qor1 address</dt><dd data-testid="burner-qor" data-full={info.cosmos}><HashValue value={info.cosmos} /></dd>
             <dt>Gas balance</dt><dd className="mono">{info.gasQor} QOR</dd>
             <dt>ML-DSA key</dt><dd>{info.registered ? "registered" : "not registered"}</dd>
             <dt>EVM window</dt>
