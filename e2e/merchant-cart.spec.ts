@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 // Keranjang merchant ditandatangani di browser dan JSON-nya memuat cartMsg dan cartSig.
 test("merchant menandatangani keranjang dan membagikan JSON", async ({ page }) => {
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Buat atau muat kunci ML-DSA" }).click();
+  await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
   await expect(page.getByTestId("merchant-key")).toBeVisible();
 
   await page.getByLabel("Alamat wallet merchant").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");

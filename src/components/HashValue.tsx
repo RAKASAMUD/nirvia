@@ -18,8 +18,8 @@ export function HashValue({ value, label }: { value: string; label?: string }) {
   return (
     <span className="actions" style={{ gap: 6, alignItems: "center" }}>
       <span className="mono" title={value}>{label ? `${label} ` : ""}{shortHex(value)}</span>
-      <button type="button" className="btn" style={{ minHeight: 32, padding: "4px 10px", fontSize: 13 }} onClick={copy}>
-        {copied ? "Tersalin" : "Salin"}
+      <button type="button" className="ui-btn ui-btn-ghost" style={{ minHeight: 32, padding: "4px 12px", fontSize: 15 }} onClick={copy}>
+        {copied ? "Copied" : "Copy"}
       </button>
     </span>
   );

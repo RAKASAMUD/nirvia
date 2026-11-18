@@ -2,8 +2,8 @@
 export function MessageBadge({ verified }: { verified: boolean | null }) {
   if (verified === null) return null;
   return (
-    <span data-testid="message-badge" className={`chip ${verified ? "chip-ok" : "chip-fail"}`}>
-      {verified ? "Terverifikasi: tanda tangan merchant cocok" : "Tidak terverifikasi: tanda tangan tidak cocok dengan isi pesan"}
+    <span data-testid="message-badge" className={`ui-chip ${verified ? "ui-chip-ok" : "ui-chip-warn"}`}>
+      {verified ? "Verified: merchant signature matches" : "Not verified: signature does not match the message"}
     </span>
   );
 }

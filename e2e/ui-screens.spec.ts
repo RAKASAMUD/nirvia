@@ -56,7 +56,7 @@ async function mandateFlow(page: Page, draft: object) {
   await expect(page.getByTestId("burner-panel")).toBeVisible();
   await page.getByText("Detail teknis: JSON penawaran").click();
   await page.getByLabel("JSON penawaran merchant").fill("{\"cartMsg\":\"0x00\",\"cartSig\":\"0x00\",\"merchantPk\":\"0x00\"}");
-  await expect(page.getByTestId("message-badge")).toContainText("Tidak terverifikasi");
+  await expect(page.getByTestId("message-badge")).toContainText("Not verified");
 }
 
 for (const s of SIZES) {
@@ -75,7 +75,7 @@ for (const s of SIZES) {
     test("dasbor, data normal", async ({ page }) => {
       const errors = watch(page);
       await page.goto("/dashboard");
-      await page.getByRole("button", { name: "Buat atau muat kunci ML-DSA" }).click();
+      await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
       await page.getByLabel("Alamat wallet merchant").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");
       await page.getByLabel("Nama toko").fill("Toko Kaos Bandung");
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
@@ -89,7 +89,7 @@ for (const s of SIZES) {
     test("dasbor, data terburuk", async ({ page }) => {
       const errors = watch(page);
       await page.goto("/dashboard");
-      await page.getByRole("button", { name: "Buat atau muat kunci ML-DSA" }).click();
+      await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
       await page.getByLabel("Alamat wallet merchant").fill("0x" + "e1".repeat(20));
       await page.getByLabel("Nama toko").fill("Toko Kerajinan Tangan Nusantara Sejahtera Abadi Sekali Sekali Lagi");
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));

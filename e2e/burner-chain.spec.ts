@@ -33,7 +33,7 @@ test.describe("wallet burner di testnet", () => {
     await page.getByRole("button", { name: "Translate" }).click();
     await expect(page.getByTestId("draft")).toBeVisible();
 
-    await page.getByRole("button", { name: "Buat wallet burner" }).click();
+    await page.getByRole("button", { name: "Create burner wallet" }).click();
     const panel = page.getByTestId("burner-panel");
     await expect(panel.getByTestId("burner-qor")).toHaveAttribute("data-full", /^qor1/, { timeout: 120_000 });
     const qor = (await panel.getByTestId("burner-qor").getAttribute("data-full")) ?? "";

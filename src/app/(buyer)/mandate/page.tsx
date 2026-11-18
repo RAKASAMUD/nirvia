@@ -13,8 +13,14 @@ import { MessageBadge } from "@/components/MessageBadge";
 import { BurnerPanel } from "@/components/BurnerPanel";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
+import { FloatingHeader } from "@/components/ui/FloatingHeader";
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { InfoPopup } from "@/components/ui/InfoPopup";
+import { TechnicalDetails } from "@/components/ui/TechnicalDetails";
 import { fmtFusd } from "@/lib/chain/txstatus";
-import { decodeCartLink } from "@/lib/format";
+import { decodeCartLink, shortHex } from "@/lib/format";
+import s from "./mandate.module.css";
 
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const AGENT = process.env.NEXT_PUBLIC_AGENT_EVM as Hex | undefined;
@@ -23,6 +29,63 @@ const ADDR = /^0x[0-9a-fA-F]{40}$/;
 
 type Signed = { mandateMsg: Hex; mandateSig: Hex; buyerPk: Hex; sigBytes: number };
 type Offer = { cartMsg: Hex; cartSig: Hex; merchantPk: Hex };
+
+const TABS = [
+  { key: "buyer", label: "Buyer", href: "/mandate" },
+  { key: "merchant", label: "Merchant", href: "/dashboard" },
+  { key: "orders", label: "Orders", href: "/order" },
+];
+
+// Satu langkah wizard. Selesai = ringkas dengan tombol Edit. Terkunci = tidak bisa diisi.
+function Step({
+  n,
+  title,
+  state,
+  summary,
+  children,
+}: {
+  n: number;
+  title: string;
+  state: "done" | "now" | "locked";
+  summary?: string;
+  children?: React.ReactNode;
+}) {
+  if (state === "done") {
+    return (
+      <details className={s.done}>
+        <summary>
+          <span className={s.check} aria-hidden="true">✓</span>
+          <span className={s.stepTitle}>{title}</span>
+          {summary && <span className={s.stepSummary}>{summary}</span>}
+          <span className={s.edit}>Edit</span>
+        </summary>
+        <div className={s.doneBody}>{children}</div>
+      </details>
+    );
+  }
+  if (state === "locked") {
+    return (
+      <div className={s.locked} aria-disabled="true">
+        <span className={s.stepNum}>{n}</span>
+        <span className={s.stepTitle}>{title}</span>
+        <span className={s.lockNote}>{summary}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <section className={s.now} aria-labelledby={`step-${n}`}>
+      <header className={s.nowHead}>
+        <Chip tone="dark">NOW · {n}</Chip>
+        <h2 id={`step-${n}`} className={s.nowTitle}>{title}</h2>
+      </header>
+      {children}
+    </section>
+  );
+}
 
 function MandatePageInner() {
   const search = useSearchParams();
@@ -134,87 +197,165 @@ function MandatePageInner() {
     setRelayMsg(`${body.status ?? body.error ?? res.status}${body.reason ? " · " + body.reason : ""}`);
   }
 
+  // Tampilan wizard: hanya susunan, semua aksi di atas tidak berubah.
+  const stepKey = key ? "done" : "now";
+  const stepDraft = !key ? "locked" : draft ? "done" : "now";
+  const stepSign = !draft ? "locked" : signed ? "done" : "now";
+  const stepApprove = !signed ? "locked" : "now";
+  const stepAccept = !signed ? "locked" : "now";
+  const current = !key ? 1 : !draft ? 2 : !signed ? 3 : 4;
+  const attrs = draft ? Object.entries(draft.requiredAttributes).map(([k, v]) => `${k}=${v}`).join(", ") : "";
 
   return (
-    <main className="page">
-      <p className="eyebrow">Shopping mandate</p>
-      <h1 className="title">Set the limits, then approve</h1>
-      <p className="lede">The key is created in this browser. Nothing is sent to the server except signed messages.</p>
+    <>
+      <FloatingHeader
+        active="buyer"
+        tabs={TABS}
+        wallet={<span className={s.walletPill}>{buyer && ADDR.test(buyer) ? shortHex(buyer) : "No burner yet"}</span>}
+      />
 
-      <section className="card" aria-labelledby="s1">
-        <h2 id="s1">1. Buyer key (ML-DSA-87)</h2>
-        <div className="actions">
-          <button className="btn" onClick={onMakeKey}>Create key</button>
-        </div>
-        {key && <p data-testid="key-status" className="notice">Key saved in this browser.</p>}
-        {keyError && <p className="notice notice-error">{keyError}</p>}
-        <p className="notice notice-warn">
-          MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
-        </p>
-      </section>
+      <main className={s.page}>
+        <header className={s.intro}>
+          <p className={s.eyebrow}>Buyer · step {current} of 5</p>
+          <h1 className={s.h1}>Set the limits.</h1>
+          <p className={s.accent}>Then let the agent shop.</p>
+        </header>
 
-      <section className="card" aria-labelledby="s2">
-        <h2 id="s2">2. Shopping request</h2>
-        <label className="label" htmlFor="prompt">Shopping request</label>
-        <textarea id="prompt" aria-label="Shopping request" className="textarea" rows={3}
-          value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-        <div className="actions">
-          <button className="btn" onClick={onTranslate}>Translate</button>
-        </div>
-      </section>
+        <div className={s.layout}>
+          <div className={s.steps}>
+            <Step n={1} title="Burner key" state={stepKey} summary="Key ready · stored in this browser">
+              <p className={s.hint}>The key is created in this browser. Nothing is sent to the server except signed messages.</p>
+              <div className={s.actions}>
+                <Button onClick={onMakeKey}>Create key</Button>
+              </div>
+              {key && <p data-testid="key-status" className={s.notice}>Key saved in this browser.</p>}
+              {keyError && <p className={s.noticeError}>{keyError}</p>}
+              <p className={s.noticeWarn}>
+                MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
+              </p>
+            </Step>
 
-      {draft && (
-        <section className="card" aria-labelledby="s3">
-          <h2 id="s3">3. Check every field before signing</h2>
-          <label className="label" htmlFor="buyer">Buyer wallet address</label>
-          <input id="buyer" aria-label="Buyer wallet address" className="input mono"
-            value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
-          <BurnerPanel token={FUSD} spender={ESCROW} amount={mandate?.maxTotal ?? null} onBuyer={(a) => setBuyer(a)} />
-          <dl data-testid="draft" className="fields">
-            <dt>Total cap</dt><dd className="mono">{fmtFusd(BigInt(draft.maxTotal))}</dd>
-            <dt>Max unit price</dt><dd className="mono">{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
-            <dt>Quantity</dt><dd>{draft.quantity}</dd>
-            <dt>Allowed merchants</dt><dd className="hash">{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
-            <dt>Required attributes</dt><dd>{Object.entries(draft.requiredAttributes).map(([k, v]) => `${k}=${v}`).join(", ") || "-"}</dd>
-            <dt>Ship by</dt><dd><LocalTime unix={draft.deliverBy} /></dd>
-            <dt>Expires</dt><dd><LocalTime unix={draft.expiry} /></dd>
-            <dt>Nonce</dt><dd><HashValue value={draft.nonce} /></dd>
-          </dl>
-          <div className="actions">
-            <button className="btn" onClick={onSign}>Sign mandate</button>
+            <Step n={2} title="Instruction" state={stepDraft} summary={prompt ? `“${prompt.slice(0, 60)}”` : "Describe the purchase"}>
+              <label className={s.label} htmlFor="prompt">Shopping request</label>
+              <textarea id="prompt" aria-label="Shopping request" className={s.field} rows={3}
+                value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+              <div className={s.actions}>
+                <Button onClick={onTranslate} disabled={!key}>Translate</Button>
+              </div>
+            </Step>
+
+            <Step n={3} title="Check what the agent drafted" state={stepSign} summary="Signed in your browser with ML-DSA-87">
+              {draft && (
+                <>
+                  <p data-testid="draft" className={s.sentence}>
+                    Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
+                    <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))} fUSD</span> only from{" "}
+                    <span className={s.val}>{draft.merchantAllowlist.map((a) => shortHex(a)).join(", ")}</span>, must be{" "}
+                    <span className={s.val}>{attrs || "any"}</span>, ship by{" "}
+                    <span className={s.val}><LocalTime unix={draft.deliverBy} /></span>. Offer valid until{" "}
+                    <span className={s.val}><LocalTime unix={draft.expiry} /></span>.
+                  </p>
+
+                  <label className={s.label} htmlFor="buyer">Buyer wallet address</label>
+                  <input id="buyer" aria-label="Buyer wallet address" className={`${s.field} ${s.mono}`}
+                    value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
+                  <BurnerPanel token={FUSD} spender={ESCROW} amount={mandate?.maxTotal ?? null} onBuyer={(a) => setBuyer(a)} />
+
+                  <div className={s.signRow}>
+                    <span className={s.signed}>
+                      {signed ? "Signed in your browser with ML-DSA-87" : "Nothing is signed yet"}
+                      <InfoPopup label="What is ML-DSA-87?">
+                        <strong className={s.popTitle}>What is ML-DSA-87?</strong>
+                        A post-quantum signature. Your key never leaves this browser.
+                      </InfoPopup>
+                    </span>
+                    <div className={s.actions}>
+                      <Button variant="ghost" onClick={onTranslate}>Ask agent to redo</Button>
+                      <Button onClick={onSign} arrow>Sign mandate</Button>
+                    </div>
+                  </div>
+
+                  {signed && (
+                    <div data-testid="signature-status" className={s.signedBox}>
+                      <p className={s.notice}>Signed (ML-DSA-87, {signed.sigBytes} bytes).</p>
+                      <p><HashValue value={signed.mandateMsg} label="mandateMsg" /></p>
+                    </div>
+                  )}
+
+                  <TechnicalDetails>
+                    <dl className={s.fields}>
+                      <dt>Total cap</dt><dd>{fmtFusd(BigInt(draft.maxTotal))} fUSD</dd>
+                      <dt>Max unit price</dt><dd>{fmtFusd(BigInt(draft.maxUnitPrice))} fUSD</dd>
+                      <dt>Quantity</dt><dd>{draft.quantity}</dd>
+                      <dt>Allowed merchants</dt><dd>{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
+                      <dt>Required attributes</dt><dd>{attrs || "-"}</dd>
+                      <dt>Ship by</dt><dd><LocalTime unix={draft.deliverBy} /></dd>
+                      <dt>Expires</dt><dd><LocalTime unix={draft.expiry} /></dd>
+                      <dt>Nonce</dt><dd><HashValue value={draft.nonce} /></dd>
+                    </dl>
+                  </TechnicalDetails>
+                </>
+              )}
+            </Step>
+
+            <Step n={4} title="Approve escrow" state={stepApprove} summary="Opens after you sign">
+              <p className={s.hint}>
+                Approve the fUSD cap to escrow with the burner wallet panel above. The EVM window must be open first.
+              </p>
+            </Step>
+
+            <Step n={5} title="Accept merchant offer" state={stepAccept} summary="Opens after approval">
+              <label className={s.label} htmlFor="link">Cart link or code</label>
+              <input id="link" aria-label="Cart link or code" className={`${s.field} ${s.mono}`} value={linkInput}
+                onChange={(e) => onLinkPaste(e.target.value)} placeholder="Paste the link from the merchant" />
+              <MessageBadge verified={offerVerified} />
+              <TechnicalDetails>
+                <label className={s.label} htmlFor="offer">Merchant offer JSON</label>
+                <textarea id="offer" aria-label="Merchant offer JSON" className={`${s.field} ${s.mono}`} rows={4}
+                  value={offerText} onChange={(e) => applyOffer(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
+              </TechnicalDetails>
+              <div className={s.actions}>
+                <Button onClick={onAccept} disabled={!offer || !signed} arrow>Accept offer</Button>
+              </div>
+              {relayMsg && <p role="status" className={`${s.notice} ${s.mono}`}>{relayMsg}</p>}
+            </Step>
           </div>
-          {signed && (
-            <div data-testid="signature-status" className="card" style={{ padding: 12 }}>
-              <p className="notice">Signed (ML-DSA-87, {signed.sigBytes} bytes).</p>
-              <p><HashValue value={signed.mandateMsg} label="mandateMsg" /></p>
 
-              <p className="notice">Approve the fUSD cap to escrow with the burner wallet above. The EVM window must be open first.</p>
+          <aside className={s.aside} aria-label="Spending limit">
+            <div className={s.spend}>
+              <p className={s.spendLabel}>Most the agent can spend</p>
+              <p className={s.spendNum}>
+                <span>{draft ? fmtFusd(BigInt(draft.maxTotal)) : "0.00"}</span>
+                <span className={s.spendUnit}>fUSD</span>
+              </p>
+              <p className={s.spendCaption}>0.00 spent · funds stay in your wallet until you accept</p>
             </div>
-          )}
-        </section>
-      )}
 
-      <section className="card" aria-labelledby="s4">
-        <h2 id="s4">4. Merchant offer</h2>
-        <label className="label" htmlFor="link">Cart link or code</label>
-        <input id="link" aria-label="Cart link or code" className="input mono" value={linkInput}
-          onChange={(e) => onLinkPaste(e.target.value)} placeholder="Paste the link from the merchant" />
-        <MessageBadge verified={offerVerified} />
-        <details>
-          <summary className="notice" style={{ cursor: "pointer" }}>Technical details: offer JSON</summary>
-          <label className="label" htmlFor="offer" style={{ marginTop: 8, display: "block" }}>Merchant offer JSON</label>
-          <textarea id="offer" aria-label="Merchant offer JSON" className="textarea mono" rows={4}
-            value={offerText} onChange={(e) => applyOffer(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
-        </details>
-        <div className="actions">
-          <button className="btn btn-primary" disabled={!offer || !signed} onClick={onAccept}>Accept offer</button>
+            <details className={s.limits}>
+              <summary>
+                <span>What the agent can&apos;t do</span>
+                <span className={s.limitsMeta}>4 hard limits · tap to see</span>
+              </summary>
+              <ul className={s.limitList}>
+                <li>Cannot pay more than the signed total cap (escrow, A1).</li>
+                <li>Cannot change the price or attributes of a signed cart (escrow, A3).</li>
+                <li>Cannot reuse an old cart or nonce (escrow, A4).</li>
+                <li>Cannot choose the recipient: escrow pays only the merchant in the signed cart.</li>
+              </ul>
+            </details>
+
+            <div className={s.warn}>
+              <Chip tone="warn">Testnet burner wallet only</Chip>
+            </div>
+          </aside>
         </div>
-        {relayMsg && <p role="status" className="notice hash">{relayMsg}</p>}
-        <Link className="notice" href="/">Back to home</Link>
-      </section>
 
-      {error && <p role="alert" className="notice notice-error">{error}</p>}
-    </main>
+        <div className={s.foot}>
+          {error && <p role="alert" className={s.noticeError}>{error}</p>}
+          <Link className={s.back} href="/">Back to home</Link>
+        </div>
+      </main>
+    </>
   );
 }
 

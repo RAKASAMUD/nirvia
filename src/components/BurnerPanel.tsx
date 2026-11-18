@@ -113,13 +113,13 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
 
       {!rec && (
         <div className="actions">
-          <button className="btn btn-primary" onClick={onCreate} disabled={busy}>Create burner wallet</button>
+          <button className="ui-btn ui-btn-primary" onClick={onCreate} disabled={busy}>Create burner wallet</button>
         </div>
       )}
 
       {rec && !info && (
         <div className="actions">
-          <button className="btn" onClick={() => refresh()} disabled={busy}>Check status</button>
+          <button className="ui-btn ui-btn-ghost" onClick={() => refresh()} disabled={busy}>Check status</button>
         </div>
       )}
 
@@ -143,25 +143,25 @@ export function BurnerPanel({ token, spender, amount, onBuyer }: Props) {
           )}
 
           <div className="actions">
-            <button className="btn" onClick={() => refresh()} disabled={busy}>Check status</button>
-            <button className="btn" onClick={() => onBuyer(info.evm)} disabled={busy}>Use as buyer</button>
+            <button className="ui-btn ui-btn-ghost" onClick={() => refresh()} disabled={busy}>Check status</button>
+            <button className="ui-btn ui-btn-ghost" onClick={() => onBuyer(info.evm)} disabled={busy}>Use as buyer</button>
           </div>
 
           <div className="actions">
             {!info.registered && (
-              <button className="btn" disabled={busy || Number(info.gasQor) === 0}
+              <button className="ui-btn ui-btn-ghost" disabled={busy || Number(info.gasQor) === 0}
                 onClick={() => run("Register ML-DSA key", registerPqc)}>
                 Register ML-DSA key
               </button>
             )}
             {info.registered && !live && (
-              <button className="btn btn-primary" disabled={busy || Number(info.gasQor) === 0 || !token}
+              <button className="ui-btn ui-btn-primary" disabled={busy || Number(info.gasQor) === 0 || !token}
                 onClick={() => run("Open window (fUSD only, 1 tx, 0.1 QOR)", (r) => openWindow(r, token as Hex))}>
                 Open EVM window
               </button>
             )}
             {live && (
-              <button className="btn btn-primary" disabled={busy || !token || !spender || !amount}
+              <button className="ui-btn ui-btn-primary" disabled={busy || !token || !spender || !amount}
                 onClick={onApprove}>
                 Approve fUSD to escrow{amount ? ` (${fmtFusd(amount)})` : ""}
               </button>
