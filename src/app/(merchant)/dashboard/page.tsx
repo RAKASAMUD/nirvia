@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { createPublicClient, http, keccak256, stringToHex, toHex, hexToBytes, type Hex } from "viem";
 import { generateBuyerKey, signPayload, type BuyerKey } from "@/lib/pq/sign";
 import { loadKey, saveKey, MERCHANT } from "@/lib/pq/keystore";
@@ -10,8 +9,12 @@ import { connectWallet, sendViaWallet } from "@/lib/chain/wallet";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { approveCeiling } from "@/lib/mandate/approve";
 import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
-import { encodeCartLink, parseFusdInput } from "@/lib/format";
+import { encodeCartLink, parseFusdInput, shortHex } from "@/lib/format";
 import { HashValue } from "@/components/HashValue";
+import { FloatingHeader } from "@/components/ui/FloatingHeader";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import s from "./dashboard.module.css";
 
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY as Hex | undefined;
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
@@ -19,6 +22,19 @@ const FUSD = process.env.NEXT_PUBLIC_FUSD as Hex | undefined;
 const PQC_KEY_STATUS = "0x0000000000000000000000000000000000000a02" as Hex;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const DEFAULT_BOND = "100"; // fUSD, sama dengan minBond di kontrak (D1)
+
+const TABS = [
+  { key: "buyer", label: "Buyer", href: "/mandate" },
+  { key: "merchant", label: "Merchant", href: "/dashboard" },
+  { key: "orders", label: "Orders", href: "/order" },
+];
+
+const SECTIONS = [
+  { key: "orders", label: "Orders" },
+  { key: "cart", label: "Sign a cart" },
+  { key: "store", label: "Store & bond" },
+] as const;
+type Section = (typeof SECTIONS)[number]["key"];
 
 const registryAbi = [
   { type: "function", name: "minBond", inputs: [], outputs: [{ type: "uint256" }], stateMutability: "view" },
@@ -67,6 +83,7 @@ export default function MerchantDashboard() {
   const [waybill, setWaybill] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [txs, setTxs] = useState<Tx[]>([]);
+  const [section, setSection] = useState<Section>("orders");
 
   // Catat tx dari wallet, lalu perbarui statusnya dari receipt. Tidak ada status ok tanpa receipt sukses.
   function track(label: string, hash: Hex) {
@@ -160,127 +177,179 @@ export default function MerchantDashboard() {
     : "";
 
   return (
-    <main className="page">
-      <p className="eyebrow">Merchant dashboard</p>
-      <h1 className="title">Register, sign the cart, record shipment</h1>
-      <p className="lede">Do these steps in order. Every signature is made in this browser. Amounts are in fUSD.</p>
+    <>
+      <FloatingHeader
+        active="merchant"
+        tabs={TABS}
+        wallet={<span className={s.walletPill}>{ADDR.test(merchant) ? shortHex(merchant) : "No wallet yet"}</span>}
+      />
 
-      <section className="card" aria-labelledby="s1">
-        <h2 id="s1">1. Wallet and key</h2>
-        <div className="actions">
-          <button className="btn" onClick={async () => setMerchant(await connectWallet().catch(() => ""))}>Connect wallet</button>
-        </div>
-        <label className="label" htmlFor="merchant-addr">Merchant wallet address</label>
-        <input id="merchant-addr" aria-label="Merchant wallet address" className="input mono" value={merchant}
-          onChange={(e) => setMerchant(e.target.value.trim())} placeholder="0x..." />
-        <div className="actions">
-          <button className="btn" onClick={onKey}>Create or load ML-DSA key</button>
-        </div>
-        {key && <p data-testid="merchant-key" className="notice">Merchant key saved in this browser.</p>}
-        <p className="notice notice-warn">
-          MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
-        </p>
-      </section>
-
-      <section className="card" aria-labelledby="s2">
-        <h2 id="s2">2. Status and registration</h2>
-        <div className="actions">
-          <button className="btn" onClick={onCheck}>Check status</button>
-        </div>
-        {status && (
-          <div data-testid="reg-status" className="card" style={{ padding: 12 }}>
-            {status.active ? (
-              <span className="chip chip-ok" data-testid="reg-badge">Registered · bond {fmtFusd(status.bond)}</span>
-            ) : (
-              <span className="chip chip-pending" data-testid="reg-badge">Not registered</span>
-            )}
-            <dl className="fields" style={{ marginTop: 10 }}>
-              <dt>Minimum bond</dt><dd className="mono">{fmtFusd(status.minBond)}</dd>
-              <dt>PQC key ownership</dt><dd>{status.possession ? "proven" : "not proven"}</dd>
-            </dl>
-            {!status.possession && (
-              <p className="notice notice-warn">
-                Register the ML-DSA key on chain first. The contract rejects registration without proven key ownership.
-              </p>
-            )}
-          </div>
-        )}
-        <label className="label" htmlFor="store">Store name</label>
-        <input id="store" aria-label="Store name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        <label className="label" htmlFor="bond">Bond (fUSD)</label>
-        <input id="bond" aria-label="Bond" className="input mono" inputMode="decimal" value={bond} onChange={(e) => setBond(e.target.value)} />
-        <div className="actions">
-          <button className="btn btn-primary" onClick={onRegister}>Register (approve bond, then register)</button>
-        </div>
-      </section>
-
-      <section className="card" aria-labelledby="s3">
-        <h2 id="s3">3. Cart</h2>
-        <label className="label" htmlFor="ih">intentHash (keccak256 of the mandate, from the buyer)</label>
-        <input id="ih" aria-label="intentHash" className="input mono" value={intentHash} onChange={(e) => setIntentHash(e.target.value.trim())} />
-        <label className="label" htmlFor="attrs">Attributes (key=value, comma-separated)</label>
-        <input id="attrs" aria-label="Atribut" className="input" value={attrs} onChange={(e) => setAttrs(e.target.value)} />
-        <label className="label" htmlFor="total">Total (fUSD)</label>
-        <input id="total" aria-label="Total" className="input mono" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
-        <label className="label" htmlFor="qty">Item quantity</label>
-        <input id="qty" aria-label="Jumlah" type="number" min={1} className="input" value={qty} onChange={(e) => setQty(Number(e.target.value))} />
-        <label className="label" htmlFor="shipby">Ship by (unix)</label>
-        <input id="shipby" aria-label="Ship by" className="input mono" value={shipBy} onChange={(e) => setShipBy(e.target.value)} />
-        <div className="actions">
-          <button className="btn btn-primary" onClick={onSignCart}>Sign cart</button>
-        </div>
-        {share && (
-          <div data-testid="cart-status" className="card" style={{ padding: 12 }}>
-            <p className="notice">Cart signed. Share this link with the buyer.</p>
-            <label className="label" htmlFor="link">Cart link</label>
-            <input id="link" readOnly aria-label="Cart link" className="input mono" value={link} onFocus={(e) => e.currentTarget.select()} />
-            <div className="actions">
-              <button className="btn" onClick={() => navigator.clipboard?.writeText(link).catch(() => undefined)}>Copy link</button>
+      <main className={s.page}>
+        <section className={s.top} aria-label="Merchant summary">
+          <div className={s.identity}>
+            <p className={s.eyebrow}>Merchant</p>
+            <h1 className={s.h1}>{name || "Your store"}</h1>
+            <div className={s.chips}>
+              {status ? (
+                status.active ? (
+                  <Chip tone="ok">Registered · {status.possession ? "PQ key proven" : "PQ key not proven"}</Chip>
+                ) : (
+                  <Chip tone="warn">Not registered</Chip>
+                )
+              ) : (
+                <Chip tone="neutral">Status not checked</Chip>
+              )}
             </div>
-            <details>
-              <summary className="notice" style={{ cursor: "pointer" }}>Technical details: cart JSON</summary>
-              <textarea readOnly aria-label="Cart JSON" className="textarea mono" rows={5}
-                value={JSON.stringify(share, null, 2)} />
-            </details>
+          </div>
+          {status && status.active && (
+            <div className={s.bondCard} data-testid="reg-status">
+              <p className={s.bondLabel}>Your bond</p>
+              <p className={s.bondNum}>
+                <span>{fmtFusd(status.bond)}</span>
+                <span className={s.unit}>fUSD</span>
+              </p>
+              <p className={s.bondCaption}>Covers fines if you lose a dispute</p>
+            </div>
+          )}
+        </section>
+
+        <nav className={s.tabs} aria-label="Merchant sections">
+          {SECTIONS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              className={`${s.tab} ${section === t.key ? s.tabOn : ""}`}
+              aria-pressed={section === t.key}
+              onClick={() => setSection(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {section === "store" && (
+          <div className={s.panel}>
+            <section className={s.card} aria-labelledby="s1">
+              <h2 id="s1" className={s.h2}>Wallet and key</h2>
+              <div className={s.actions}>
+                <Button variant="ghost" onClick={async () => setMerchant(await connectWallet().catch(() => ""))}>Connect wallet</Button>
+              </div>
+              <label className={s.label} htmlFor="merchant-addr">Merchant wallet address</label>
+              <input id="merchant-addr" aria-label="Merchant wallet address" className={`${s.field} ${s.mono}`} value={merchant}
+                onChange={(e) => setMerchant(e.target.value.trim())} placeholder="0x..." />
+              <div className={s.actions}>
+                <Button variant="ghost" onClick={onKey}>Create or load ML-DSA key</Button>
+              </div>
+              {key && <p data-testid="merchant-key" className={s.notice}>Merchant key saved in this browser.</p>}
+              <p className={s.noticeWarn}>
+                MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
+              </p>
+            </section>
+
+            <section className={s.card} aria-labelledby="s2">
+              <h2 id="s2" className={s.h2}>Status and registration</h2>
+              <div className={s.actions}>
+                <Button variant="ghost" onClick={onCheck}>Check status</Button>
+              </div>
+              {status && (
+                <dl className={s.fields}>
+                  <dt>Minimum bond</dt><dd className={s.mono}>{fmtFusd(status.minBond)} fUSD</dd>
+                  <dt>PQC key ownership</dt><dd>{status.possession ? "proven" : "not proven"}</dd>
+                </dl>
+              )}
+              {status && !status.possession && (
+                <p className={s.noticeWarn}>
+                  Register the ML-DSA key on chain first. The contract rejects registration without proven key ownership.
+                </p>
+              )}
+              <label className={s.label} htmlFor="store">Store name</label>
+              <input id="store" aria-label="Store name" className={s.field} value={name} onChange={(e) => setName(e.target.value)} />
+              <label className={s.label} htmlFor="bond">Bond (fUSD)</label>
+              <input id="bond" aria-label="Bond" className={`${s.field} ${s.mono}`} inputMode="decimal" value={bond} onChange={(e) => setBond(e.target.value)} />
+              <div className={s.actions}>
+                <Button onClick={onRegister} arrow>Register (approve bond, then register)</Button>
+              </div>
+            </section>
           </div>
         )}
-      </section>
 
-      <section className="card" aria-labelledby="s4">
-        <h2 id="s4">4. Ship claim</h2>
-        <label className="label" htmlFor="oid">Order ID</label>
-        <input id="oid" aria-label="Order ID" className="input mono" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Order ID" />
-        <label className="label" htmlFor="courier">Courier</label>
-        <input id="courier" aria-label="Courier" className="input" value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier (e.g. JNE)" />
-        <label className="label" htmlFor="waybill">Tracking number</label>
-        <input id="waybill" aria-label="Tracking number" className="input mono" value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Tracking number" />
-        <div className="actions">
-          <button className="btn btn-primary" onClick={onShipClaim}>Submit ship claim</button>
-          <Link className="btn" href="/order">View order status</Link>
-        </div>
-      </section>
+        {section === "cart" && (
+          <div className={s.panel}>
+            <section className={s.card} aria-labelledby="s3">
+              <h2 id="s3" className={s.h2}>Sign a cart</h2>
+              <label className={s.label} htmlFor="ih">intentHash (keccak256 of the mandate, from the buyer)</label>
+              <input id="ih" aria-label="intentHash" className={`${s.field} ${s.mono}`} value={intentHash} onChange={(e) => setIntentHash(e.target.value.trim())} />
+              <label className={s.label} htmlFor="attrs">Attributes (key=value, comma-separated)</label>
+              <input id="attrs" aria-label="Atribut" className={s.field} value={attrs} onChange={(e) => setAttrs(e.target.value)} />
+              <label className={s.label} htmlFor="total">Total (fUSD)</label>
+              <input id="total" aria-label="Total" className={`${s.field} ${s.mono}`} inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
+              <label className={s.label} htmlFor="qty">Item quantity</label>
+              <input id="qty" aria-label="Jumlah" type="number" min={1} className={s.field} value={qty} onChange={(e) => setQty(Number(e.target.value))} />
+              <label className={s.label} htmlFor="shipby">Ship by (unix)</label>
+              <input id="shipby" aria-label="Ship by" className={`${s.field} ${s.mono}`} value={shipBy} onChange={(e) => setShipBy(e.target.value)} />
+              <div className={s.actions}>
+                <Button onClick={onSignCart} arrow>Sign cart</Button>
+              </div>
+              {share && (
+                <div data-testid="cart-status" className={s.signedBox}>
+                  <p className={s.notice}>Cart signed. Share this link with the buyer.</p>
+                  <label className={s.label} htmlFor="link">Cart link</label>
+                  <input id="link" readOnly aria-label="Cart link" className={`${s.field} ${s.mono}`} value={link} onFocus={(e) => e.currentTarget.select()} />
+                  <div className={s.actions}>
+                    <Button variant="ghost" onClick={() => navigator.clipboard?.writeText(link).catch(() => undefined)}>Copy link</Button>
+                  </div>
+                  <details>
+                    <summary className={s.notice} style={{ cursor: "pointer" }}>Technical details: cart JSON</summary>
+                    <textarea readOnly aria-label="Cart JSON" className={`${s.field} ${s.mono}`} rows={5}
+                      value={JSON.stringify(share, null, 2)} />
+                  </details>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
-      {txs.length > 0 && (
-        <section className="card" aria-labelledby="txs" data-testid="tx-list">
-          <h2 id="txs">Transaction status</h2>
-          <ul className="steps" style={{ gap: 10 }}>
-            {txs.map((t) => (
-              <li key={t.hash} data-testid="tx-row" style={{ gridTemplateColumns: "1fr" }}>
-                <div>
+        {section === "orders" && (
+          <div className={s.panel}>
+            <section className={s.card} aria-labelledby="s4">
+              <h2 id="s4" className={s.h2}>Ship claim</h2>
+              <p className={s.notice}>
+                The order list is not loaded yet. Enter the order ID from the buyer, then the courier and tracking number.
+              </p>
+              <label className={s.label} htmlFor="oid">Order ID</label>
+              <input id="oid" aria-label="Order ID" className={`${s.field} ${s.mono}`} value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Order ID" />
+              <label className={s.label} htmlFor="courier">Courier</label>
+              <input id="courier" aria-label="Courier" className={s.field} value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier (e.g. JNE)" />
+              <label className={s.label} htmlFor="waybill">Tracking number</label>
+              <input id="waybill" aria-label="Tracking number" className={`${s.field} ${s.mono}`} value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Tracking number" />
+              <div className={s.actions}>
+                <Button onClick={onShipClaim} arrow>Submit ship claim</Button>
+                <ButtonLink href="/order" variant="ghost">View order status</ButtonLink>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {txs.length > 0 && (
+          <section className={s.card} aria-labelledby="txs" data-testid="tx-list">
+            <h2 id="txs" className={s.h2}>Transaction status</h2>
+            <ul className={s.txList}>
+              {txs.map((t) => (
+                <li key={t.hash} data-testid="tx-row" className={s.txRow}>
                   <strong>{t.label}</strong>{" "}
-                  <span className={`chip ${t.state === "ok" ? "chip-ok" : t.state === "failed" ? "chip-fail" : "chip-pending"}`}>
+                  <span className={`ui-chip ${t.state === "ok" ? "ui-chip-ok" : t.state === "failed" ? "ui-chip-warn" : "ui-chip-neutral"}`}>
                     {t.state === "ok" ? "succeeded" : t.state === "failed" ? "failed" : "pending"}
                   </span>
-                  <p style={{ margin: "4px 0 0" }}><HashValue value={t.hash} /></p>
-                  {t.reason && <p className="notice">{t.reason}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                  <p className={s.txHash}><HashValue value={t.hash} /></p>
+                  {t.reason && <p className={s.notice}>{t.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {msg && <p role="status" className="notice notice-error">{msg}</p>}
-    </main>
+        {msg && <p role="status" className={s.noticeError}>{msg}</p>}
+      </main>
+    </>
   );
 }
