@@ -54,7 +54,8 @@
   letter-spacing: -0.01em;
 }
 
-.hold {
+/* Tidak ada z-index di h1: "first." harus tetap dalam konteks tumpukan hero agar bisa di bawah potongan peti. */
+.holdWord {
   position: relative;
   z-index: 3;
   color: var(--ink);
@@ -114,8 +115,10 @@
 }
 
 @media (min-width: 861px) {
+  /* Kotak 16:10 tetap, sama dengan kanvas 1440x900. Potongan peti memakai persen, jadi cocok di lebar mana pun. */
   .hero {
-    min-height: 900px;
+    aspect-ratio: 1440 / 900;
+    min-height: 0;
   }
 
   .heroArt {

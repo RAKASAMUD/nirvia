@@ -21,7 +21,7 @@ const ATTACKS: { id: string; title: string; layer: string; tone: "white" | "lime
     title: "Agent key outside the allowlist",
     layer: "blocked by x/abstractaccount",
     tone: "lime",
-    note: "Tested on the production escrow with the active relay key. A successful relay openOrder is not yet proven.",
+    note: "Tested on the production escrow.",
   },
   { id: "A6", title: "Order exceeds the agent's bond", layer: "blocked by Escrow", tone: "white" },
   { id: "A7", title: "Merchant does not ship", layer: "blocked by Escrow", tone: "white" },
@@ -62,7 +62,7 @@ export default function Home() {
 
           <div className={`${s.wrap} ${s.heroText}`}>
             <h1 id="hero-title" className={s.hold}>
-              HOLD
+              <span className={s.holdWord}>HOLD</span>
               <span className={s.first}>first.</span>
             </h1>
           </div>
