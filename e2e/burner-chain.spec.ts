@@ -44,8 +44,8 @@ test.describe("wallet burner di testnet", () => {
     expect(out).toContain('"code":0');
     const fundHash = (JSON.parse(out.trim().split("\n").pop() ?? "{}") as { txhash?: string }).txhash ?? "";
 
-    await panel.getByRole("button", { name: "Cek status" }).click();
-    await expect(panel.getByText("Saldo gas")).toBeVisible({ timeout: 120_000 });
+    await panel.getByRole("button", { name: "Check status" }).click();
+    await expect(panel.getByText("Gas balance")).toBeVisible({ timeout: 120_000 });
 
     await panel.getByRole("button", { name: "Register ML-DSA key" }).click();
     const reg = panel.getByRole("status");
@@ -59,8 +59,8 @@ test.describe("wallet burner di testnet", () => {
     await expect(panel.getByTestId("burner-window")).toContainText("open");
     await page.screenshot({ path: "docs/screenshots/burner-window-open.png", fullPage: true });
 
-    await page.getByRole("button", { name: "Pakai sebagai pembeli" }).click();
-    await expect(page.getByLabel("Alamat wallet pembeli")).toHaveValue(evm);
+    await page.getByRole("button", { name: "Use as buyer" }).click();
+    await expect(page.getByLabel("Buyer wallet address")).toHaveValue(evm);
 
     await page.getByRole("button", { name: "Sign mandate" }).click();
     await expect(page.getByTestId("signature-status")).toBeVisible();

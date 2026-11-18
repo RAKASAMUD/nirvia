@@ -46,16 +46,18 @@ async function mandateFlow(page: Page, draft: object) {
   await page.route("**/api/chain/window**", (route) => route.fulfill({ json: { live: true, expiryHeight: "10262594", remainingBlocks: "1200", remainingTxs: "12", remainingValue: "5000000" } }));
   await page.goto("/mandate");
   await page.getByRole("button", { name: "Create key" }).click();
-  await expect(page.getByTestId("key-status")).toBeVisible();
+  await expect(page.getByTestId("key-status")).toContainText("Key saved", { timeout: 60_000 });
   await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M");
   await page.getByRole("button", { name: "Translate" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
-  await page.getByLabel("Alamat wallet pembeli").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
+  await page.getByLabel("Buyer wallet address").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
   await page.getByRole("button", { name: "Sign mandate" }).click();
-  await expect(page.getByTestId("signature-status")).toBeVisible();
-  await expect(page.getByTestId("burner-panel")).toBeVisible();
-  await page.getByText("Detail teknis: JSON penawaran").click();
-  await page.getByLabel("JSON penawaran merchant").fill("{\"cartMsg\":\"0x00\",\"cartSig\":\"0x00\",\"merchantPk\":\"0x00\"}");
+  // Setelah tanda tangan, langkah 3 menutup (done) dan panel burner ada di dalamnya. Cukup cek ada di DOM.
+  await expect(page.getByTestId("signature-status")).toContainText("Signed");
+  await expect(page.getByTestId("burner-panel")).toBeAttached();
+  // Dua "Technical details" di halaman (langkah 3 dan 5). Ambil yang berisi kotak JSON penawaran.
+  await page.locator("details", { has: page.getByLabel("Merchant offer JSON") }).locator("summary").click();
+  await page.getByLabel("Merchant offer JSON").fill("{\"cartMsg\":\"0x00\",\"cartSig\":\"0x00\",\"merchantPk\":\"0x00\"}");
   await expect(page.getByTestId("message-badge")).toContainText("Not verified");
 }
 
@@ -75,9 +77,11 @@ for (const s of SIZES) {
     test("dasbor, data normal", async ({ page }) => {
       const errors = watch(page);
       await page.goto("/dashboard");
+      await page.getByRole("button", { name: "Store & bond" }).click();
       await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
-      await page.getByLabel("Alamat wallet merchant").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");
-      await page.getByLabel("Nama toko").fill("Toko Kaos Bandung");
+      await page.getByLabel("Merchant wallet address").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");
+      await page.getByLabel("Store name").fill("Toko Kaos Bandung");
+      await page.getByRole("button", { name: "Sign a cart" }).click();
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
       await page.getByRole("button", { name: "Sign cart" }).click();
       await expect(page.getByTestId("cart-status")).toBeVisible();
@@ -89,9 +93,11 @@ for (const s of SIZES) {
     test("dasbor, data terburuk", async ({ page }) => {
       const errors = watch(page);
       await page.goto("/dashboard");
+      await page.getByRole("button", { name: "Store & bond" }).click();
       await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
-      await page.getByLabel("Alamat wallet merchant").fill("0x" + "e1".repeat(20));
-      await page.getByLabel("Nama toko").fill("Toko Kerajinan Tangan Nusantara Sejahtera Abadi Sekali Sekali Lagi");
+      await page.getByLabel("Merchant wallet address").fill("0x" + "e1".repeat(20));
+      await page.getByLabel("Store name").fill("Toko Kerajinan Tangan Nusantara Sejahtera Abadi Sekali Sekali Lagi");
+      await page.getByRole("button", { name: "Sign a cart" }).click();
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
       await page.getByLabel("Total").fill("123456789012345678901234567890");
       await page.getByRole("button", { name: "Sign cart" }).click();

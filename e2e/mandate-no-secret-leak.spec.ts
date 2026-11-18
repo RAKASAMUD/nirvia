@@ -26,7 +26,7 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
 
   await page.goto("/mandate");
   await page.getByRole("button", { name: "Create key" }).click();
-  await expect(page.getByTestId("key-status")).toContainText("Key saved");
+  await expect(page.getByTestId("key-status")).toContainText("Key saved", { timeout: 60_000 });
 
   // Potongan tengah kunci privat, dibaca dari penyimpanan halaman. Hanya untuk pembanding di tes.
   const secretSlice = await page.evaluate(
@@ -48,9 +48,9 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
   await page.getByRole("button", { name: "Translate" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
 
-  await page.getByLabel("Alamat wallet pembeli").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
+  await page.getByLabel("Buyer wallet address").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
   await page.getByRole("button", { name: "Sign mandate" }).click();
-  await expect(page.getByTestId("signature-status")).toContainText("Ditandatangani");
+  await expect(page.getByTestId("signature-status")).toContainText("Signed");
 
   for (const b of bodies) expect(b.includes(secretHex)).toBe(false);
 });
