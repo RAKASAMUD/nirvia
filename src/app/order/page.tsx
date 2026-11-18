@@ -33,7 +33,7 @@ const LAYERS: [string, string, string][] = [
   ["A4 old cart reused", "Escrow openOrder", "IntentMismatch / CartNonceUsed"],
   ["A5 agent key outside the allowlist", "x/abstractaccount (allowed_evm_calls)", "authenticator not permitted"],
   ["A6 order exceeds bond", "Escrow openOrder via registry", "BondBelowRequired"],
-  ["A7 merchant does not ship", "Escrow release lalu refundUnshipped", "NotShipped / refund after shipBy"],
+  ["A7 merchant does not ship", "Escrow release, then refundUnshipped", "NotShipped / refund after shipBy"],
   ["A8 false dispute", "Court openDispute", "rejected, deposit goes to merchant"],
   ["A9 cart signed by another key", "Escrow openOrder", "InvalidCartSignature"],
 ];
@@ -162,7 +162,8 @@ function OrderPageInner() {
           <input id="oid" aria-label="Order ID" className={`${s.field} ${s.mono}`} inputMode="numeric" value={input}
             onChange={(e) => setInput(e.target.value.trim())} placeholder="e.g. 1" />
           <div className={s.actions}>
-            <Button onClick={() => load(input)} arrow>View order</Button>
+            {/* Satu CTA oranye per layar: setelah order tampil, tombol ini turun jadi sekunder. */}
+            <Button onClick={() => load(input)} variant={o ? "secondary" : "primary"} arrow={!o}>View order</Button>
           </div>
           {error && <p role="alert" className={s.noticeError}>{error}</p>}
         </section>
@@ -211,8 +212,12 @@ function OrderPageInner() {
                   <strong>Refund to you, merchant fined, deposit returned</strong>
                 </div>
                 <div className={s.actions}>
+                  {/* Sengketa diputus dalam tx yang sama (Court.openDispute), jadi tidak ada status "sengketa menunggu".
+                      Release hanya untuk state Shipped; kontrak menolak (DisputeWindowOpen) sebelum jendela sengketa lewat. */}
                   {stateIdx === 2 && (
-                    <Button onClick={onRelease} disabled={busy}>Receive funds (release)</Button>
+                    <Button onClick={onRelease} disabled={busy} title="Pays the escrowed total to the merchant. Allowed after the dispute window closes.">
+                      Release to merchant
+                    </Button>
                   )}
                   <Button variant="ghost" disabled title="Escrow startReturn needs a buyer-signed return message. Not wired into the UI yet.">
                     Request a return (not in UI yet)
