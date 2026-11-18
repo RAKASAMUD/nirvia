@@ -10,7 +10,10 @@ import { qorechainTestnet } from "@/lib/chain/testnet";
 import { approveCeiling } from "@/lib/mandate/approve";
 import { txOutcome, fmtFusd, fmtFusdNumber, type TxState } from "@/lib/chain/txstatus";
 import { encodeCartLink, parseFusdInput, shortHex } from "@/lib/format";
+import { groupMerchantOrders, readMerchantOrders, type MerchantOrder } from "@/lib/chain/merchant-orders";
+import { escrowAbi as orderReadAbi } from "@/lib/chain/order-abi";
 import { HashValue } from "@/components/HashValue";
+import { LocalTime } from "@/components/LocalTime";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -84,6 +87,18 @@ export default function MerchantDashboard() {
   const [msg, setMsg] = useState<string | null>(null);
   const [txs, setTxs] = useState<Tx[]>([]);
   const [section, setSection] = useState<Section>("orders");
+  const [orders, setOrders] = useState<{ list: MerchantOrder[]; now: bigint } | null>(null);
+
+  async function loadOrders() {
+    setMsg(null);
+    if (!ESCROW || !ADDR.test(merchant)) return setMsg("Connect or enter the merchant wallet address first (Store & bond).");
+    try {
+      const list = await readMerchantOrders(client, ESCROW, merchant as Hex);
+      setOrders({ list, now: BigInt(Math.floor(Date.now() / 1000)) });
+    } catch (e) {
+      setMsg(`Orders not read from chain: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`);
+    }
+  }
 
   // Catat tx dari wallet, lalu perbarui statusnya dari receipt. Tidak ada status ok tanpa receipt sukses.
   function track(label: string, hash: Hex) {
@@ -157,8 +172,16 @@ export default function MerchantDashboard() {
 
   async function onShipClaim() {
     setMsg(null);
-    if (!key || !share || !ESCROW) return setMsg("Sign the cart first.");
-    const claim = { orderId: BigInt(orderId), cartHash: share.cartHash, courier, waybill, shippedAt: BigInt(Math.floor(Date.now() / 1000)) };
+    if (!key || !ESCROW || !ADDR.test(merchant)) return setMsg("Load the merchant key and wallet first (Store & bond).");
+    if (!/^\d+$/.test(orderId)) return setMsg("Pick an order to ship.");
+    // cartHash diambil dari escrow untuk order ini, bukan dari keranjang yang kebetulan ditandatangani di sesi ini.
+    let cartHash: Hex;
+    try {
+      cartHash = (await client.readContract({ address: ESCROW, abi: orderReadAbi, functionName: "orderOf", args: [BigInt(orderId)] })).cartHash;
+    } catch {
+      return setMsg("Order not read from chain.");
+    }
+    const claim = { orderId: BigInt(orderId), cartHash, courier, waybill, shippedAt: BigInt(Math.floor(Date.now() / 1000)) };
     const shipMsg = encodeShipClaim(claim);
     const shipSig = signPayload(key.secretKey, hexToBytes(shipMsg));
     try {
@@ -311,10 +334,89 @@ export default function MerchantDashboard() {
 
         {section === "orders" && (
           <div className={s.panel}>
+            <section className={s.card} aria-labelledby="s5" data-testid="order-groups">
+              <h2 id="s5" className={s.h2}>Your orders</h2>
+              <div className={s.actions}>
+                <Button variant="secondary" onClick={loadOrders}>{orders ? "Refresh orders" : "Load my orders"}</Button>
+              </div>
+              {orders && (() => {
+                const g = groupMerchantOrders(orders.list, orders.now);
+                const row = (x: MerchantOrder) => (
+                  <span className={s.orderMeta}>
+                    <strong>Order #{String(x.id)} · {fmtFusd(x.total)}</strong>
+                    <span>Ship by <LocalTime unix={Number(x.shipBy)} /></span>
+                  </span>
+                );
+                return (
+                  <>
+                    {orders.list.length === 0 && <p className={s.notice}>No orders for this wallet in the last 50 escrow orders.</p>}
+                    {g.shipNow.length > 0 && (
+                      <>
+                        <h3 className={s.groupTitle}>Ship now</h3>
+                        <ul className={s.orderList}>
+                          {g.shipNow.map((x) => (
+                            <li key={String(x.id)} className={s.orderNow}>
+                              {row(x)}
+                              <Button variant="secondary" onClick={() => setOrderId(String(x.id))} aria-pressed={orderId === String(x.id)}>
+                                {orderId === String(x.id) ? "Selected" : "Ship this"}
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {g.attention.length > 0 && (
+                      <>
+                        <h3 className={s.groupTitle}>Needs attention</h3>
+                        <ul className={s.orderList}>
+                          {g.attention.map((x) => (
+                            <li key={String(x.id)} className={s.orderWarn}>
+                              <span className={s.orderMeta}>
+                                <strong>Order #{String(x.id)} · {fmtFusd(x.total)}</strong>
+                                <span className={s.noticeWarn}>
+                                  {x.reason === "late" ? "Ship-by time passed without a ship claim. The buyer can get a refund and you can be fined." : "The buyer asked for a return. Accept or reject before the return window ends."}
+                                </span>
+                              </span>
+                              <ButtonLink href={`/order?id=${x.id}`} variant="ghost">Open order</ButtonLink>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {g.inProgress.length > 0 && (
+                      <>
+                        <h3 className={s.groupTitle}>In progress</h3>
+                        <ul className={s.orderList}>
+                          {g.inProgress.map((x) => (
+                            <li key={String(x.id)} className={s.orderQuiet}>
+                              <span className={s.orderMeta}><strong>Order #{String(x.id)} · {fmtFusd(x.total)}</strong><span>Shipped. Funds release after the dispute window.</span></span>
+                              <ButtonLink href={`/order?id=${x.id}`} variant="ghost">Open order</ButtonLink>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {g.done.length > 0 && (
+                      <details>
+                        <summary className={s.notice} style={{ cursor: "pointer" }}>Done ({g.done.length})</summary>
+                        <ul className={s.orderList}>
+                          {g.done.map((x) => (
+                            <li key={String(x.id)} className={s.orderQuiet}>
+                              <span className={s.orderMeta}><strong>Order #{String(x.id)} · {fmtFusd(x.total)}</strong><span>{x.state === 3 ? "Paid to you" : "Refunded to the buyer"}</span></span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </>
+                );
+              })()}
+            </section>
+
             <section className={s.card} aria-labelledby="s4">
               <h2 id="s4" className={s.h2}>Ship claim</h2>
               <p className={s.notice}>
-                The order list is not loaded yet. Enter the order ID from the buyer, then the courier and tracking number.
+                Pick an order under Ship now, or enter the order ID. Then add the courier and tracking number.
               </p>
               <label className={s.label} htmlFor="oid">Order ID</label>
               <input id="oid" aria-label="Order ID" className={`${s.field} ${s.mono}`} value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Order ID" />

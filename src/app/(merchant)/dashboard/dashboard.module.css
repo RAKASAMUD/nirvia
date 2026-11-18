@@ -259,3 +259,50 @@
 .txHash {
   margin: 0;
 }
+
+/* Daftar order (skill color-60-30-10: kotak dibedakan menurut prioritas). */
+.groupTitle {
+  margin: 8px 0 0;
+  font: 400 22px/1.2 var(--font-mono), monospace;
+  color: var(--green);
+}
+.orderList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Ship now: prioritas tinggi, putih + stroke hijau 2px. */
+.orderNow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 2px solid var(--green);
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+}
+/* Needs attention: hanya garis oranye, tanpa isi blok. */
+.orderWarn {
+  composes: orderNow;
+  background: transparent;
+  border: 1px solid var(--orange);
+}
+/* In progress / Done: satu baris tenang. */
+.orderQuiet {
+  composes: orderNow;
+  padding: 10px 14px;
+  background: #ffffffb8;
+  border: 1px solid var(--line);
+}
+.orderMeta {
+  display: grid;
+  gap: 2px;
+}
+.orderMeta span {
+  color: var(--ink-dim);
+}
