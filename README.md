@@ -1,11 +1,11 @@
-# Nirvia
+﻿# Nirvia
 
 **Escrow for AI-agent shopping: the merchant gets paid when the goods ship, and a contract, not a model, decides disputes.**
 
 Built for **Build Before Q-Day** (QoreChain Developer Fest 2026), track **Post-Quantum AI Agents**.
 Runs on QoreChain testnet `qorechain-diana` (EVM chain ID 9800) with testnet fUSD. No real money.
 
-Links: [Demo video](TODO-video-url) · [Contracts](#proof-it-works) · [Attack evidence](docs/evidence/attacks.md) · [License](LICENSE)
+Links: [Demo video](TODO-video-url) Â· [Contracts](#proof-it-works) Â· [Attack evidence](docs/evidence/attacks.md) Â· [License](LICENSE)
 
 ## What it is
 
@@ -37,7 +37,7 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 - **Agent limits from the chain.** The agent key is an `x/abstractaccount` authenticator allowed to call one function (`openOrder`) on one contract. Buyer EVM access goes through a narrow EVM window (target contracts, tx count, value cap, block lifetime).
 - **Web app.** Buyer wizard (`/mandate`), merchant dashboard with orders grouped by action (`/dashboard`), and order page with timeline, dispute and return (`/order`).
 
-**What works today:** contracts deployed and wired on `qorechain-diana`. Nine attack scenarios rejected on testnet. A successful order, ship claim, refund and dispute exist on testnet (below). Dispute and return flows from the web UI: TODO-dispute-return-evidence.
+**What works today:** contracts deployed and wired on `qorechain-diana`. Nine attack scenarios rejected on testnet. Both dispute outcomes and all three return paths ran on testnet (below), driven by a script that uses the same dispute and return helpers as the web UI. The web UI buttons for dispute and return are built but have not yet been clicked through end to end on testnet.
 
 ## Proof it works
 
@@ -45,9 +45,9 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 
 | Contract | Address | Deploy tx |
 |---|---|---|
-| NirviaRegistry | `0x2F4f3950f43F3e0ce6ad96e3A1217407EC52238E` | [`0x307aa574…6089e`](https://explore.qore.network/tx/0x307aa5741d0024b006184e01989b9e418c9ce2f828012a19a15ad6bf0796089e) |
-| NirviaEscrow | `0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64` | [`0x6faff077…19de8f`](https://explore.qore.network/tx/0x6faff07706bc82e1088305b0f2d51de58faf54b80a1b6402b8507046a119de8f) |
-| NirviaCourt | `0xcE9ba2d950d0F25270BF08A8484E568fF5cC6062` | [`0x8dffe55b…0fbcf3`](https://explore.qore.network/tx/0x8dffe55b2edb28b680ebc8f4ee0de4c829011da70f1105cd1b8b0fafff0fbcf3) |
+| NirviaRegistry | `0x2F4f3950f43F3e0ce6ad96e3A1217407EC52238E` | [`0x307aa574â€¦6089e`](https://explore.qore.network/tx/0x307aa5741d0024b006184e01989b9e418c9ce2f828012a19a15ad6bf0796089e) |
+| NirviaEscrow | `0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64` | [`0x6faff077â€¦19de8f`](https://explore.qore.network/tx/0x6faff07706bc82e1088305b0f2d51de58faf54b80a1b6402b8507046a119de8f) |
+| NirviaCourt | `0xcE9ba2d950d0F25270BF08A8484E568fF5cC6062` | [`0x8dffe55bâ€¦0fbcf3`](https://explore.qore.network/tx/0x8dffe55b2edb28b680ebc8f4ee0de4c829011da70f1105cd1b8b0fafff0fbcf3) |
 | fUSD (official testnet token) | `0x97143B771D34ddb9130b807b135Ae675A5a963CA` | not ours |
 
 On-chain parameters: `minBond` 100 fUSD, dispute deposit 5 fUSD, merchant fine 20 fUSD, dispute window 120 s, return window 600 s, withdraw delay 120 s. The short windows are demo values. Source: [`deployments/qorechain-diana.json`](deployments/qorechain-diana.json), [`docs/evidence/attacks.md`](docs/evidence/attacks.md).
@@ -56,10 +56,22 @@ On-chain parameters: `minBond` 100 fUSD, dispute deposit 5 fUSD, merchant fine 2
 
 | What it proves | Tx | Block |
 |---|---|---|
-| Order opened: both ML-DSA-87 signatures verified on chain, 40 fUSD locked | [`0xd406b921…6df2c8`](https://explore.qore.network/tx/0xd406b92115a244e1eb40bc482442796184e30774559a13a5b590afe4506df2c8) | 10262940 |
-| Merchant ship claim (ML-DSA-87 signed) accepted | [`0xc5c8135f…672097`](https://explore.qore.network/tx/0xc5c8135f9c9f1e19b86b0713d0ef776bd93fe607f39dd0a8264b931040672097) | 10262978 |
-| Unshipped order refunded to the buyer after `shipBy` | [`0xa037690a…acfa4`](https://explore.qore.network/tx/0xa037690acf1793bb82632b87a6c586376455de237ee123cebe89fa0a862acfa4) | 10262976 |
-| False dispute settled in one tx, deposit to merchant | [`0xf9d57c16…be1f9c`](https://explore.qore.network/tx/0xf9d57c16ff0178481b1c58ef74a021e75e7184f4ce74fa05d79a4692f8be1f9c) | 10262980 |
+| Order opened: both ML-DSA-87 signatures verified on chain, 40 fUSD locked | [`0xd406b921â€¦6df2c8`](https://explore.qore.network/tx/0xd406b92115a244e1eb40bc482442796184e30774559a13a5b590afe4506df2c8) | 10262940 |
+| Merchant ship claim (ML-DSA-87 signed) accepted | [`0xc5c8135fâ€¦672097`](https://explore.qore.network/tx/0xc5c8135f9c9f1e19b86b0713d0ef776bd93fe607f39dd0a8264b931040672097) | 10262978 |
+| Unshipped order refunded to the buyer after `shipBy` | [`0xa037690aâ€¦acfa4`](https://explore.qore.network/tx/0xa037690acf1793bb82632b87a6c586376455de237ee123cebe89fa0a862acfa4) | 10262976 |
+| False dispute settled in one tx, deposit to merchant | [`0xf9d57c16â€¦be1f9c`](https://explore.qore.network/tx/0xf9d57c16ff0178481b1c58ef74a021e75e7184f4ce74fa05d79a4692f8be1f9c) | 10262980 |
+
+### Disputes and returns on testnet
+
+Each order is 5 fUSD. Run by [`scripts/chain/evidence/dispute-return.mjs`](scripts/chain/evidence/dispute-return.mjs), which rebuilds the dispute evidence from chain with the same code as the UI ([`src/lib/chain/dispute.ts`](src/lib/chain/dispute.ts)). Full table with balances: [`docs/evidence/dispute-return.md`](docs/evidence/dispute-return.md).
+
+| Scenario | What happened on chain | Key tx |
+|---|---|---|
+| D1: merchant never ships, buyer disputes after `shipBy` | Refund to buyer, merchant fined 20 fUSD (bond 100 to 80), deposit returned | [`0x98d52769â€¦2857d`](https://explore.qore.network/tx/0x98d52769b9b9f737e75559dc9610e7dd3b20dab7f81a9b0d40a50c8b7c92857d) |
+| D2: merchant ships on time, buyer disputes anyway | Dispute rejected, 5 fUSD deposit to merchant | [`0x7724d6a5â€¦37b0d`](https://explore.qore.network/tx/0x7724d6a5aff2494ce538565cb8b843af292df29d6fd2cc618122e07d7c937b0d) |
+| R1: buyer requests a return, merchant accepts | Refunded to buyer | [`0x2209ecfdâ€¦f7b636`](https://explore.qore.network/tx/0x2209ecfda217ab43626d8732ac121004705abe33aa04b2be08cadc057ef7b636) |
+| R2: merchant rejects the return | Funds stay in escrow, released to merchant after the window | [`0x9258f4f4â€¦467302`](https://explore.qore.network/tx/0x9258f4f420b637fda79bbad652f6158fc683d9e41dd55b0eca9003db86467302) |
+| R3: merchant stays silent past the 600 s return window | Buyer claims the refund | [`0x0e694c86â€¦687432`](https://explore.qore.network/tx/0x0e694c867817472aec041f1a6006a2ff6cac97d14d751ae6384e223460687432) |
 
 ### Nine attacks, rejected on testnet
 
@@ -67,24 +79,24 @@ Failed transactions were sent with explicit gas so they have a hash. Revert reas
 
 | # | Attack | Rejected by | Result | Tx |
 |---|---|---|---|---|
-| A1 | Cart over the mandate budget (30 > 20) | Escrow `openOrder` | `ExceedsMaxTotal` | [`0xcbafa39c…c053a`](https://explore.qore.network/tx/0xcbafa39c3e48cc99bc3d945565624dc419b86a2cb2a382eafd161746a14c053a) |
-| A2 | Merchant not registered | Escrow, cart signature check | `InvalidCartSignature` | [`0xadd16c8f…2ef1b`](https://explore.qore.network/tx/0xadd16c8f3af74890ced17b0e99d752fd15c22e7acc83eac32887b8b279e2ef1b) |
-| A3 | Wrong attributes (size L vs M) | Escrow `openOrder` | `AttributeMismatch` | [`0x7fb0679c…f7f393`](https://explore.qore.network/tx/0x7fb0679c9bcf8fec5e502b72dc9e37e467cbe6501ce79e972544a29270f7f393) |
-| A4 | Old cart reused / cart nonce reused | Escrow `openOrder` | `IntentMismatch` / `CartNonceUsed` | [`0x3e7d872a…a6d4`](https://explore.qore.network/tx/0x3e7d872a956d6647b38cdb5367b229429c7f5fa05daa2ecf9182f0ff5103a6d4), [`0xf4e12fb0…91c9b`](https://explore.qore.network/tx/0xf4e12fb07d9c20f8e473c23b80d1f84f30462cae66e1bb7ea12e39b049f91c9b) |
+| A1 | Cart over the mandate budget (30 > 20) | Escrow `openOrder` | `ExceedsMaxTotal` | [`0xcbafa39câ€¦c053a`](https://explore.qore.network/tx/0xcbafa39c3e48cc99bc3d945565624dc419b86a2cb2a382eafd161746a14c053a) |
+| A2 | Merchant not registered | Escrow, cart signature check | `InvalidCartSignature` | [`0xadd16c8fâ€¦2ef1b`](https://explore.qore.network/tx/0xadd16c8f3af74890ced17b0e99d752fd15c22e7acc83eac32887b8b279e2ef1b) |
+| A3 | Wrong attributes (size L vs M) | Escrow `openOrder` | `AttributeMismatch` | [`0x7fb0679câ€¦f7f393`](https://explore.qore.network/tx/0x7fb0679c9bcf8fec5e502b72dc9e37e467cbe6501ce79e972544a29270f7f393) |
+| A4 | Old cart reused / cart nonce reused | Escrow `openOrder` | `IntentMismatch` / `CartNonceUsed` | [`0x3e7d872aâ€¦a6d4`](https://explore.qore.network/tx/0x3e7d872a956d6647b38cdb5367b229429c7f5fa05daa2ecf9182f0ff5103a6d4), [`0xf4e12fb0â€¦91c9b`](https://explore.qore.network/tx/0xf4e12fb07d9c20f8e473c23b80d1f84f30462cae66e1bb7ea12e39b049f91c9b) |
 | A5 | Agent key calls a contract outside its allowlist | `x/abstractaccount` rule | `authenticator not permitted`, balance unchanged | [`docs/spike-verification.md`](docs/spike-verification.md) |
-| A6 | Order exceeds the bond (40 + 70 > 100) | Escrow via Registry | `BondBelowRequired` (decoded by simulation) | [`0x1d94d11c…4da93`](https://explore.qore.network/tx/0x1d94d11cfb3326e2721f1a9d28bfaf0374b85a90ce34afce3b20c256c504da93) |
-| A7 | Merchant does not ship, then asks for the funds | Escrow `release` | `NotShipped`, then refund | [`0xb694448a…efc25`](https://explore.qore.network/tx/0xb694448ab3a6cd7838312071f0a1e696a70af3d084aec4b40d12be2b408efc25) |
-| A8 | False dispute against an on-time shipment | Court `openDispute` | rejected, deposit to merchant | [`0xf9d57c16…be1f9c`](https://explore.qore.network/tx/0xf9d57c16ff0178481b1c58ef74a021e75e7184f4ce74fa05d79a4692f8be1f9c) |
-| A9 | Cart signed by a different key | Escrow `openOrder` | `InvalidCartSignature` | [`0x33d6b9ee…19b4`](https://explore.qore.network/tx/0x33d6b9eec91d9ad0381677588d9743ce5e96de747c1ce73491ef6ca80cfb19b4) |
+| A6 | Order exceeds the bond (40 + 70 > 100) | Escrow via Registry | `BondBelowRequired` (decoded by simulation) | [`0x1d94d11câ€¦4da93`](https://explore.qore.network/tx/0x1d94d11cfb3326e2721f1a9d28bfaf0374b85a90ce34afce3b20c256c504da93) |
+| A7 | Merchant does not ship, then asks for the funds | Escrow `release` | `NotShipped`, then refund | [`0xb694448aâ€¦efc25`](https://explore.qore.network/tx/0xb694448ab3a6cd7838312071f0a1e696a70af3d084aec4b40d12be2b408efc25) |
+| A8 | False dispute against an on-time shipment | Court `openDispute` | rejected, deposit to merchant | [`0xf9d57c16â€¦be1f9c`](https://explore.qore.network/tx/0xf9d57c16ff0178481b1c58ef74a021e75e7184f4ce74fa05d79a4692f8be1f9c) |
+| A9 | Cart signed by a different key | Escrow `openOrder` | `InvalidCartSignature` | [`0x33d6b9eeâ€¦19b4`](https://explore.qore.network/tx/0x33d6b9eec91d9ad0381677588d9743ce5e96de747c1ce73491ef6ca80cfb19b4) |
 
-A1–A4 and A6–A9 were sent by a registered agent EOA, because they test contract checks, which do not depend on the sender path. Full notes: [`docs/evidence/attacks.md`](docs/evidence/attacks.md), [`docs/evidence/attacks-status.md`](docs/evidence/attacks-status.md).
+A1â€“A4 and A6â€“A9 were sent by a registered agent EOA, because they test contract checks, which do not depend on the sender path. Full notes: [`docs/evidence/attacks.md`](docs/evidence/attacks.md), [`docs/evidence/attacks-status.md`](docs/evidence/attacks-status.md).
 
 ### Tests
 
 | Suite | Result | Command |
 |---|---|---|
 | Foundry (contracts, 10 suites incl. fuzz on the verdict rule) | 106 passed, 0 failed | `cd contracts && forge test` |
-| Vitest (signing, encoding, relay decisions, dispute and return helpers) | 133 passed, 22 files | `npx vitest run` |
+| Vitest (signing, encoding, relay decisions, dispute and return helpers) | 136 passed, 22 files | `npx vitest run` |
 | Playwright (UI, read-only chain) | 19 passed across the last runs (ui-screens 14, a9 2, no-secret-leak 1, merchant-cart 2); `burner-chain` spec not run | `npx playwright test` |
 
 ## Architecture and trust model
@@ -112,8 +124,8 @@ flowchart LR
 
 | Concern | QoreChain feature | File |
 |---|---|---|
-| Verify ML-DSA-87 signatures in contracts | `pqcVerify` precompile `0x…0a01` (typed call, return length checked) | [`contracts/src/PqcCall.sol`](contracts/src/PqcCall.sol#L13) |
-| Merchant must have a proven PQC key | `pqcKeyStatus` precompile `0x…0a02` | [`contracts/src/NirviaRegistry.sol`](contracts/src/NirviaRegistry.sol#L10) |
+| Verify ML-DSA-87 signatures in contracts | `pqcVerify` precompile `0xâ€¦0a01` (typed call, return length checked) | [`contracts/src/PqcCall.sol`](contracts/src/PqcCall.sol#L13) |
+| Merchant must have a proven PQC key | `pqcKeyStatus` precompile `0xâ€¦0a02` | [`contracts/src/NirviaRegistry.sol`](contracts/src/NirviaRegistry.sol#L10) |
 | Agent may call only `openOrder` | `x/abstractaccount` authenticator, `MsgExecuteEVM` | [`src/lib/chain/server.ts`](src/lib/chain/server.ts#L123), [`scripts/chain/setup-agent.mjs`](scripts/chain/setup-agent.mjs) |
 | Narrow EVM access for the buyer wallet | EVM window (`allowedTargets`, `maxTxs`, `maxValue`, `blocks`) | [`src/lib/chain/burner.ts`](src/lib/chain/burner.ts#L104) |
 | Hybrid-signed Cosmos txs, PQC key registration | `@qorechain/sdk` 0.14.0 | [`src/lib/chain/burner.ts`](src/lib/chain/burner.ts), [`src/lib/chain/server.ts`](src/lib/chain/server.ts) |
@@ -170,7 +182,7 @@ The track asks for an autonomous agent whose spending and access limits are enfo
 - **Demo timing values:** 120 s dispute window and 600 s return window are for the demo.
 
 Roadmap, each with a "done when":
-- [ ] Dispute and return run end to end from the web UI on testnet. Done when the tx hashes are in `docs/evidence/dispute-return.md`.
+- [ ] Dispute and return clicked through end to end from the web UI on testnet (the contract paths are proven by script above). Done when the UI-sent tx hashes are recorded in `docs/evidence/`.
 - [ ] Successful `openOrder` through the abstract-account relay. Done when a tx shows code 0, no failure event, and the order in escrow state.
 - [ ] One real merchant completes 5 orders. Done when the 5 order IDs and ship claims are on testnet.
 
