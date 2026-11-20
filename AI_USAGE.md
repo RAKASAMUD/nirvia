@@ -4,15 +4,15 @@ This file describes how AI tools were used while building Nirvia, what they prod
 
 ## Workflow
 
-- **Builder (human):** rakaSamud. Sets the product scope in `PRD.md`, makes product and design decisions, reviews every change, and approves every commit and push. Nothing is pushed without that approval.
+- **Builder (human):** rakaSamud. Sets the product scope, makes product and design decisions, reviews every change, and approves every commit and push. Nothing is pushed without that approval.
 - **Coordinator (Claude, Claude Code):** breaks work into tasks and dispatches them.
 - **Workers (Claude Haiku 5.5, via Orca):** each worker gets one scoped task (for example, a chain script or a test), works in the repo, and reports back with the files changed and the verification it ran. Workers do not push and do not open PRs.
 - **Design:** UI screens were drafted in Pencil, then implemented in Next.js. The design rules are written down in the repo (60-30-10 colour, one font family, contrast checks).
-- **Project rules** live in `CLAUDE.md` and in the skills under `.claude/skills/`. They include: no secrets committed, no commit or push without approval, no AI attribution lines in commits or PR text, and no LLM in the verdict path.
+- **Project rules** kept by the builder include: no secrets committed, no commit or push without approval, no AI attribution lines in commits or PR text, and no LLM in the verdict path.
 
 ## What AI produced
 
-- Solidity contracts and Foundry tests in `contracts/` (reviewed against `PRD.md`).
+- Solidity contracts and Foundry tests in `contracts/` (reviewed against the product scope).
 - Next.js route handlers and UI components, and their vitest and Playwright tests.
 - Chain helper scripts under `scripts/chain/`, including the testnet attack and evidence scripts.
 - Drafts of documentation and evidence write-ups under `docs/`.
