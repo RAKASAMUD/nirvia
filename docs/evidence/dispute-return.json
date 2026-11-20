@@ -1,0 +1,420 @@
+{
+  "chain": 9800,
+  "contracts": {
+    "NirviaRegistry": "0x2f4f3950f43f3e0ce6ad96e3a1217407ec52238e",
+    "NirviaEscrow": "0xc7bb9211262ed9140632701b726eb5d5fdd1cd64",
+    "NirviaCourt": "0xce9ba2d950d0f25270bf08a8484e568ff5cc6062"
+  },
+  "ids": {
+    "D1": "3",
+    "D2": "4",
+    "R1": "5",
+    "R2": "6",
+    "R3": "7"
+  },
+  "rows": [
+    {
+      "scenario": "setup",
+      "label": "approve court deposit 10 fUSD (D1 + D2)",
+      "role": "BUYER",
+      "hash": "0xf8f3630b0ed95c2e2ee69f703a7600babfd164a3d0ff67926d999dfd3594c15f",
+      "block": 10420918,
+      "status": "success"
+    },
+    {
+      "scenario": "D1",
+      "label": "openOrder (shipBy +90 dtk)",
+      "role": "AGENTEOA",
+      "hash": "0xa9031510428167ccc24440ff08f2e785aa4ce4962e323ec42edb2bac70217bc2",
+      "block": 10420923,
+      "status": "success",
+      "before": {
+        "buyer": "35000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "30000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "D2",
+      "label": "openOrder (shipBy +900 dtk)",
+      "role": "AGENTEOA",
+      "hash": "0x38d64c58308c8fab9a9472ce5d7c0ac0299e5c190d77ef1f365b8cda28d00601",
+      "block": 10420927,
+      "status": "success",
+      "before": {
+        "buyer": "30000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "25000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "R1",
+      "label": "openOrder (shipBy +900 dtk)",
+      "role": "AGENTEOA",
+      "hash": "0xf52907b9d5b9e375591d03d17c7cefc84add00f1e4cb313b11fe8f2e51523488",
+      "block": 10420932,
+      "status": "success",
+      "before": {
+        "buyer": "25000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "20000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "R2",
+      "label": "openOrder (shipBy +900 dtk)",
+      "role": "AGENTEOA",
+      "hash": "0x027b509bdb675df83dce46e0b2b093a0b6035fa8ccbc810d21ff5d15aca24616",
+      "block": 10420937,
+      "status": "success",
+      "before": {
+        "buyer": "20000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "15000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "R3",
+      "label": "openOrder (shipBy +900 dtk)",
+      "role": "AGENTEOA",
+      "hash": "0x646441ad05a9719efbbf78b7ba80b328db9ad42d373aa9eeb825ce28e55404c4",
+      "block": 10420941,
+      "status": "success",
+      "before": {
+        "buyer": "15000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "10000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "D2",
+      "label": "submitShipClaim (merchant kirim)",
+      "role": "MERCHANT",
+      "hash": "0xa7efbc9fe5d3c780eb47702ab4723460e1d1059e2da86902956a1097d51212d6",
+      "block": 10420945,
+      "status": "success"
+    },
+    {
+      "scenario": "D2",
+      "label": "openDispute (klaim tepat waktu)",
+      "role": "BUYER",
+      "hash": "0x7724d6a5aff2494ce538565cb8b843af292df29d6fd2cc618122e07d7c937b0d",
+      "block": 10420950,
+      "status": "success",
+      "before": {
+        "buyer": "10000000",
+        "merchant": "155000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "5000000",
+        "merchant": "160000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "R1",
+      "label": "submitShipClaim (merchant kirim)",
+      "role": "MERCHANT",
+      "hash": "0x14d68be3acff37553c8a0ef807d67a0184845c2ed3dc36921f15386240f2b08d",
+      "block": 10420968,
+      "status": "success"
+    },
+    {
+      "scenario": "R1",
+      "label": "startReturn (sig pembeli)",
+      "role": "BUYER",
+      "hash": "0x055d1388b95d447f91448ae2bc3d9861348db4211a8f8dafaffab30f3b4e7781",
+      "block": 10420971,
+      "status": "success"
+    },
+    {
+      "scenario": "R1",
+      "label": "confirmReturn (merchant setuju)",
+      "role": "MERCHANT",
+      "hash": "0x2209ecfda217ab43626d8732ac121004705abe33aa04b2be08cadc057ef7b636",
+      "block": 10420975,
+      "status": "success",
+      "before": {
+        "buyer": "5000000",
+        "merchant": "160000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "10000000",
+        "merchant": "160000000",
+        "merchantBond": "100000000"
+      }
+    },
+    {
+      "scenario": "R2",
+      "label": "submitShipClaim (merchant kirim)",
+      "role": "MERCHANT",
+      "hash": "0xa17f9a58688163f6e59b3e4b7ee051fbb771822efa8368f6efb70f26c2df873d",
+      "block": 10420979,
+      "status": "success"
+    },
+    {
+      "scenario": "R2",
+      "label": "startReturn (sig pembeli)",
+      "role": "BUYER",
+      "hash": "0xfb2b7a3d4ea4fdbd07a58dccb703c5e4e12c87b6bff7776e26f906c98d9a7dd3",
+      "block": 10420981,
+      "status": "success"
+    },
+    {
+      "scenario": "R2",
+      "label": "rejectReturn (merchant tolak)",
+      "role": "MERCHANT",
+      "hash": "0x60cb0a6d042caff14b7043d75b26426716bceeae4faa74e5aa10342f91f65747",
+      "block": 10420983,
+      "status": "success"
+    },
+    {
+      "scenario": "R3",
+      "label": "submitShipClaim (merchant kirim)",
+      "role": "MERCHANT",
+      "hash": "0x4f8a565655cbd500a34027b88677e4583f558b7212d50b49c23a698b38626f66",
+      "block": 10420986,
+      "status": "success"
+    },
+    {
+      "scenario": "R3",
+      "label": "startReturn (sig pembeli)",
+      "role": "BUYER",
+      "hash": "0x2457a2e696f45bc4bac373872d602f4ad626a7ab0d48a3ef4433bc9b15e91642",
+      "block": 10420988,
+      "status": "success"
+    },
+    {
+      "scenario": "D1",
+      "label": "openDispute (tanpa klaim, lewat shipBy)",
+      "role": "BUYER",
+      "hash": "0x98d52769b9b9f737e75559dc9610e7dd3b20dab7f81a9b0d40a50c8b7c92857d",
+      "block": 10420992,
+      "status": "success",
+      "before": {
+        "buyer": "10000000",
+        "merchant": "160000000",
+        "merchantBond": "100000000"
+      },
+      "after": {
+        "buyer": "35000000",
+        "merchant": "160000000",
+        "merchantBond": "80000000"
+      }
+    },
+    {
+      "scenario": "R2",
+      "label": "release (setelah disputeWindow, retur ditolak)",
+      "role": "MERCHANT",
+      "hash": "0x9258f4f420b637fda79bbad652f6158fc683d9e41dd55b0eca9003db86467302",
+      "block": 10421066,
+      "status": "success",
+      "before": {
+        "buyer": "35000000",
+        "merchant": "160000000",
+        "merchantBond": "80000000"
+      },
+      "after": {
+        "buyer": "35000000",
+        "merchant": "165000000",
+        "merchantBond": "80000000"
+      }
+    },
+    {
+      "scenario": "R3",
+      "label": "claimReturnRefund (merchant diam)",
+      "role": "BUYER",
+      "hash": "0x0e694c867817472aec041f1a6006a2ff6cac97d14d751ae6384e223460687432",
+      "block": 10421416,
+      "status": "success",
+      "before": {
+        "buyer": "35000000",
+        "merchant": "165000000",
+        "merchantBond": "80000000"
+      },
+      "after": {
+        "buyer": "40000000",
+        "merchant": "165000000",
+        "merchantBond": "80000000"
+      }
+    }
+  ],
+  "scenarios": {
+    "D1": {
+      "errors": [],
+      "shipMsgKosong": true,
+      "verdict": {
+        "outcome": 1,
+        "fine": "20000000"
+      },
+      "merchantAktifSesudah": false,
+      "verdictBacaUlang": {
+        "outcome": 1,
+        "fine": "20000000"
+      },
+      "verdictRun1": {
+        "outcome": 1,
+        "fine": "20000000"
+      }
+    },
+    "D2": {
+      "errors": [],
+      "shipMsgSamaDenganKirim": true,
+      "verdict": {
+        "outcome": 0,
+        "fine": "0"
+      },
+      "verdictBacaUlang": {
+        "outcome": 0,
+        "fine": "0"
+      },
+      "verdictRun1": {
+        "outcome": 0,
+        "fine": "0"
+      }
+    },
+    "R1": {
+      "errors": [],
+      "stages": [
+        {
+          "expect": "pending",
+          "stage": "pending",
+          "ok": true
+        },
+        {
+          "expect": "refunded",
+          "stage": "refunded",
+          "ok": true
+        }
+      ]
+    },
+    "R2": {
+      "errors": [],
+      "stages": [
+        {
+          "expect": "pending",
+          "stage": "pending",
+          "ok": true
+        },
+        {
+          "expect": "rejected",
+          "stage": "rejected",
+          "ok": true
+        },
+        {
+          "expect": "rejected",
+          "stage": "rejected",
+          "ok": true
+        }
+      ]
+    },
+    "R3": {
+      "errors": [],
+      "stages": [
+        {
+          "expect": "pending",
+          "stage": "pending",
+          "ok": true
+        },
+        {
+          "expect": "claimable",
+          "stage": "claimable",
+          "ok": true
+        },
+        {
+          "expect": "refunded",
+          "stage": "refunded",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "result": {
+    "headStart": 10420907,
+    "headEnd": 10421418,
+    "finals": {
+      "D1": {
+        "state": "Refunded",
+        "stateNo": 4,
+        "returnStatus": 0
+      },
+      "D2": {
+        "state": "Shipped",
+        "stateNo": 2,
+        "returnStatus": 0
+      },
+      "R1": {
+        "state": "Refunded",
+        "stateNo": 4,
+        "returnStatus": 1
+      },
+      "R2": {
+        "state": "Released",
+        "stateNo": 3,
+        "returnStatus": 2
+      },
+      "R3": {
+        "state": "Refunded",
+        "stateNo": 4,
+        "returnStatus": 1
+      }
+    },
+    "agentOutstanding": "45000000",
+    "merchantEnd": {
+      "buyer": "40000000",
+      "merchant": "165000000",
+      "merchantBond": "80000000"
+    },
+    "merchantAktifAkhir": false
+  },
+  "verdicts": {
+    "D1": {
+      "expect": "RefundBuyerMerchantFined (outcome 1), fine 20 fUSD, order Refunded",
+      "ok": true
+    },
+    "D2": {
+      "expect": "Rejected (outcome 0), deposit 5 fUSD ke merchant",
+      "ok": true
+    },
+    "R1": {
+      "expect": "Refunded (stage pending lalu refunded, order Refunded)",
+      "ok": true
+    },
+    "R2": {
+      "expect": "Released (stage pending lalu rejected, order Released)",
+      "ok": true
+    },
+    "R3": {
+      "expect": "Refunded setelah returnWindow (stage pending, claimable, refunded)",
+      "ok": true
+    }
+  },
+  "fatal": null
+}
