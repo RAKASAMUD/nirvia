@@ -12,7 +12,7 @@ const DRAFT = {
   maxTotal: "3000000",
   maxUnitPrice: "3000000",
   quantity: 1,
-  merchantAllowlist: ["0xDB47B50454C50061a61F2180acA482651478cc5e"],
+  merchantAllowlist: ["0xEffE2A5bE1AaF5E19358D989C2adFD6B6eB38Fd8"],
   requiredAttributes: { size: "M" },
   deliverBy: 1795000000,
   expiry: 1794990000,

@@ -1,4 +1,4 @@
-﻿# Nirvia
+# Nirvia
 
 **Escrow for AI-agent shopping: the merchant gets paid when the goods ship, and a contract, not a model, decides disputes.**
 
@@ -173,6 +173,7 @@ The track asks for an autonomous agent whose spending and access limits are enfo
 ## Limits and roadmap
 
 - **The ship claim is the merchant's word.** It is signed and backed by the bond, but the contract does not prove that goods arrived. The court decides only objective facts: no claim, or a claim later than `shipBy`. Quality disputes ("wrong item") are out of scope.
+- **A slash below the minimum bond is permanent.** A merchant fined below 100 fUSD is suspended, and `topUpBond` does not lift the suspension ([`NirviaRegistry.sol#L122`](contracts/src/NirviaRegistry.sol#L122), [`#L132`](contracts/src/NirviaRegistry.sol#L132)). The test merchant in D1 is now suspended for this reason. A reinstatement path is not built.
 - **The agent's chain key is ed25519**, not post-quantum. Mandates, carts, ship claims and returns use ML-DSA-87.
 - **Relayer pays gas.** The agent account cannot be the fee payer on QoreChain, so a dedicated relayer with no rights over the agent account submits its transactions.
 - **Production relay path:** `openOrder` through the `x/abstractaccount` agent passes the allowlist and reaches the EVM, but a successful order on that exact path is not yet proven. The successful order above was sent by a registered agent EOA.

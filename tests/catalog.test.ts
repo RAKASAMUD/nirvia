@@ -28,8 +28,8 @@ describe("filterActiveMerchants", () => {
 // Route GET /api/catalog: menggabungkan data katalog dengan status registry.
 vi.mock("@/lib/chain/server", () => ({
   evmClient: {
-    // Merchant aktif di data/catalog/merchants.json (toko-a, akun terdaftar di registry).
-    readContract: vi.fn(async ({ args }: { args: [`0x${string}`] }) => args[0].toLowerCase() === "0xdb47b50454c50061a61f2180aca482651478cc5e"),
+    // Merchant aktif di data/catalog/merchants.json (toko-a, MERCHANT2 aktif di registry).
+    readContract: vi.fn(async ({ args }: { args: [`0x${string}`] }) => args[0].toLowerCase() === "0xeffe2a5be1aaf5e19358d989c2adfd6b6eb38fd8"),
   },
 }));
 
@@ -43,7 +43,7 @@ describe("GET /api/catalog", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     const merchants = body.merchants.map((m: { merchant: string }) => m.merchant.toLowerCase());
-    expect(merchants).toContain("0xdb47b50454c50061a61f2180aca482651478cc5e");
+    expect(merchants).toContain("0xeffe2a5be1aaf5e19358d989c2adfd6b6eb38fd8");
     expect(merchants).not.toContain(B);
   });
 
