@@ -248,14 +248,18 @@ function MandatePageInner() {
             <Step n={3} title="Check what the agent drafted" state={stepSign} summary="Signed in your browser with ML-DSA-87">
               {draft && (
                 <>
-                  <p data-testid="draft" className={s.sentence}>
-                    Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
-                    <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))}</span> only from{" "}
-                    <span className={s.val}>{draft.merchantAllowlist.map((a) => shortHex(a)).join(", ")}</span>, must be{" "}
-                    <span className={s.val}>{attrs || "any"}</span>, ship by{" "}
-                    <span className={s.val}><LocalTime unix={draft.deliverBy} /></span>. Offer valid until{" "}
-                    <span className={s.val}><LocalTime unix={draft.expiry} /></span>.
-                  </p>
+                  <div className={s.draftRow}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- <img> biasa agar tidak menambah next/image ke route ini */}
+                    <img src="/mascot/owl-poster.webp" alt="Nirvia agent" width={40} height={40} className={s.draftAvatar} />
+                    <p data-testid="draft" className={s.sentence}>
+                      Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
+                      <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))}</span> only from{" "}
+                      <span className={s.val}>{draft.merchantAllowlist.map((a) => shortHex(a)).join(", ")}</span>, must be{" "}
+                      <span className={s.val}>{attrs || "any"}</span>, ship by{" "}
+                      <span className={s.val}><LocalTime unix={draft.deliverBy} /></span>. Offer valid until{" "}
+                      <span className={s.val}><LocalTime unix={draft.expiry} /></span>.
+                    </p>
+                  </div>
 
                   <label className={s.label} htmlFor="buyer">Buyer wallet address</label>
                   <input id="buyer" aria-label="Buyer wallet address" className={`${s.field} ${s.mono}`}

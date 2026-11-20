@@ -10,6 +10,7 @@ import { loadRaw } from "@/lib/pq/keystore";
 import { Button } from "@/components/ui/Button";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
+import { TxLoader } from "@/components/TxLoader";
 import s from "./order.module.css";
 
 const COURT = process.env.NEXT_PUBLIC_COURT as Hex | undefined;
@@ -129,6 +130,8 @@ export function DisputePanel({ orderId, order, disputed, onDone }: { orderId: bi
           </div>
         </>
       )}
+
+      {busy && <TxLoader label={steps.filter((st) => st.state === "pending").at(-1)?.label ?? "Working…"} />}
 
       {steps.length > 0 && (
         <ol className={s.txBox} data-testid="dispute-steps">

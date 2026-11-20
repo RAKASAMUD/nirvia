@@ -450,3 +450,49 @@
     padding: 32px 16px;
   }
 }
+
+/* ===== Maskot (setelah hero) ===== */
+.mascotGrid {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  margin-top: 32px;
+}
+
+.mascotAccent {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.mascotList {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.mascotList li {
+  position: relative;
+  padding-left: 28px;
+  font: 400 18px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.mascotList li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+@media (min-width: 861px) {
+  .mascotGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+}

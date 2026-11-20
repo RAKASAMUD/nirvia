@@ -12,6 +12,7 @@ import { signPayload } from "@/lib/pq/sign";
 import { Button } from "@/components/ui/Button";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
+import { TxLoader } from "@/components/TxLoader";
 import s from "./order.module.css";
 
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
@@ -121,6 +122,8 @@ export function ReturnPanel({ orderId, order, returnWindow, onDone }: { orderId:
       )}
       {stage === "rejected" && <p className={s.notice}>The merchant rejected the return. Funds stay in escrow and are released as normal.</p>}
       {stage === "refunded" && <p className={s.notice}>Return completed. Funds went back to the buyer.</p>}
+
+      {busy && <TxLoader label={steps.filter((st) => st.state === "pending").at(-1)?.label ?? "Working…"} />}
 
       {steps.length > 0 && (
         <ol className={s.txBox} data-testid="return-steps">

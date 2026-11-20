@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPublicClient, http, type Hex } from "viem";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { txOutcome, fmtFusd, type TxState } from "@/lib/chain/txstatus";
+import { TxLoader } from "@/components/TxLoader";
 import { HashValue } from "@/components/HashValue";
 import { BURNER_KEY_ID } from "@/components/BurnerPanel";
 import { loadRaw } from "@/lib/pq/keystore";
@@ -102,6 +103,8 @@ export function BurnerApprove({ token, spender, amount, signedBuyer }: Props) {
           {approve.reason && <p className="notice">{approve.reason}</p>}
         </div>
       )}
+
+      {approve?.state === "pending" && <TxLoader label="Waiting for the approve transaction…" />}
 
       {msg && <p className="notice" role="status">{msg}</p>}
     </section>

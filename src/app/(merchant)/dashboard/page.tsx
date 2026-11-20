@@ -17,6 +17,7 @@ import { LocalTime } from "@/components/LocalTime";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { TxLoader } from "@/components/TxLoader";
 import s from "./dashboard.module.css";
 
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY as Hex | undefined;
@@ -435,6 +436,7 @@ export default function MerchantDashboard() {
         {txs.length > 0 && (
           <section className={s.card} aria-labelledby="txs" data-testid="tx-list">
             <h2 id="txs" className={s.h2}>Transaction status</h2>
+            {txs.some((t) => t.state === "pending") && <TxLoader label="Waiting for a transaction to be confirmed…" />}
             <ul className={s.txList}>
               {txs.map((t) => (
                 <li key={t.hash} data-testid="tx-row" className={s.txRow}>

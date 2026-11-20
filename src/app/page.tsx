@@ -2,6 +2,7 @@ import Image from "next/image";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { MascotViewer } from "@/components/mascot/MascotViewer";
 import s from "./landing.module.css";
 
 const NAV = [
@@ -82,6 +83,27 @@ export default function Home() {
             <div className={s.stat}>
               <span className={s.statNum}>9/9</span>
               <span>attack scenarios rejected on testnet</span>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== Maskot (setelah hero) ===== */}
+        <section id="agent" className={s.section} aria-labelledby="agent-title">
+          <div className={s.wrap}>
+            <p className={s.eyebrow}>The agent</p>
+            <div className={s.mascotGrid}>
+              <MascotViewer />
+              <div>
+                <h2 id="agent-title" className={s.h2}>Meet the agent</h2>
+                <p className={s.lede}>
+                  It shops for you. <span className={s.mascotAccent}>It never decides who gets paid.</span>
+                </p>
+                <ul className={s.mascotList}>
+                  <li>Cannot pick the payee.</li>
+                  <li>Spends only inside your signed mandate.</li>
+                  <li>The contract decides disputes.</li>
+                </ul>
+              </div>
             </div>
           </div>
         </section>
