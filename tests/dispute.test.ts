@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { encodeFunctionData, keccak256, parseAbi, type Hex } from "viem";
 import {
-  estimateBlock, findLog, previewVerdict, rangesBackward, rangesForward, revealFromOpenOrder, shipMsgFromInput,
+  estimateBlock, findLog, previewVerdict, rangesBackward, rangesForward, readVerdict, revealFromOpenOrder, shipMsgFromInput,
 } from "@/lib/chain/dispute";
 
 const abi = parseAbi([
@@ -61,5 +61,34 @@ describe("rentang blok (RPC membatasi getLogs 10000 blok)", () => {
     expect(got).toEqual({ blockNumber: 12345n });
     expect(calls).toEqual([[0n, 9999n], [10000n, 19999n]]);
     expect(await findLog(client as never, {} as never, [[0n, 5n]])).toBeNull();
+  });
+});
+
+describe("readVerdict dan head RPC yang tertinggal", () => {
+  const court = "0x00000000000000000000000000000000000000c0" as Hex;
+  const log = { args: { outcome: 1, fine: 20000000n }, blockNumber: 105n, transactionHash: "0x01" };
+  // Head RPC mula-mula tertinggal (100), baru naik ke 110 di panggilan ketiga.
+  const laggingClient = () => {
+    let calls = 0;
+    return {
+      getBlockNumber: async () => (++calls < 3 ? 100n : 110n),
+      getLogs: async ({ fromBlock, toBlock }: { fromBlock: bigint; toBlock: bigint }) =>
+        fromBlock <= 105n && 105n <= toBlock ? [log] : [],
+    };
+  };
+
+  test("menunggu head mencapai blok receipt sebelum mencari putusan", async () => {
+    const got = await readVerdict(laggingClient() as never, court, 3n, { sinceBlock: 105n, waitMs: 5000 });
+    expect(got).toEqual({ outcome: 1, fine: 20000000n });
+  });
+
+  test("tanpa sinceBlock tetap sekali cari seperti sebelumnya", async () => {
+    const stale = { getBlockNumber: async () => 100n, getLogs: async () => [] };
+    expect(await readVerdict(stale as never, court, 3n)).toBeNull();
+  });
+
+  test("melempar error kalau head tidak sampai, bukan null diam-diam", async () => {
+    const stale = { getBlockNumber: async () => 100n, getLogs: async () => [] };
+    await expect(readVerdict(stale as never, court, 3n, { sinceBlock: 105n, waitMs: 0 })).rejects.toThrow(/105/);
   });
 });

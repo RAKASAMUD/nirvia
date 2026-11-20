@@ -110,8 +110,21 @@ export async function recoverReveal(client: PublicClient, escrow: Hex, orderId: 
 }
 
 // Putusan terakhir order ini, dicari mundur dari blok terbaru (maks ~40 potongan = ~6 hari blok).
-export async function readVerdict(client: PublicClient, court: Hex, orderId: bigint): Promise<{ outcome: number; fine: bigint } | null> {
-  const head = await client.getBlockNumber();
+// sinceBlock = blok receipt tx sengketa. RPC bisa melayani head yang tertinggal dari itu, jadi kita tunggu dulu
+// sampai head mencapainya. Kalau tidak sampai dalam waitMs, lempar error: jangan kembalikan null yang seolah "belum ada putusan".
+export async function readVerdict(
+  client: PublicClient, court: Hex, orderId: bigint,
+  opts: { sinceBlock?: bigint; waitMs?: number } = {},
+): Promise<{ outcome: number; fine: bigint } | null> {
+  let head = await client.getBlockNumber();
+  if (opts.sinceBlock !== undefined) {
+    const deadline = Date.now() + (opts.waitMs ?? 20000);
+    while (head < opts.sinceBlock) {
+      if (Date.now() >= deadline) throw new Error(`RPC belum sampai blok ${opts.sinceBlock} (head ${head}), putusan belum bisa dibaca`);
+      await new Promise((r) => setTimeout(r, 1000));
+      head = await client.getBlockNumber();
+    }
+  }
   const log = await findLog<{ args: { outcome: number; fine: bigint } }>(client as never,
     { address: court, event: disputeAbi[3], args: { orderId } } as never, rangesBackward(head, 40));
   return log ? { outcome: Number(log.args.outcome), fine: log.args.fine } : null;
