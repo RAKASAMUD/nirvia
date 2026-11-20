@@ -34,3 +34,14 @@ Thumbs.db
 /playwright-report/
 *.tsbuildinfo
 /38.glb
+
+# Catatan internal dan strategi (tidak dipublikasikan)
+/.claude/
+/CLAUDE.md
+/AGENTS.md
+/PRD.md
+/spikes/FINDINGS.md
+/docs/superpowers/
+/docs/readme-kerangka.md
+/docs/naskah-video.md
+/docs/merchant-pilot.md
