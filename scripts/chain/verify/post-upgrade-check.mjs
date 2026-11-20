@@ -13,6 +13,7 @@ import { X_QOR } from "../lib/agent.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..", "..");
 const STAGE = process.env.STAGE === "after" ? "after" : "before";
+const MROLE = process.env.MERCHANT_ROLE ?? "MERCHANT"; // MERCHANT (0xDB47) atau MERCHANT2 setelah top-up
 const ESCROW = deployed.NirviaEscrow;
 const escrowAbi = artifact("NirviaEscrow");
 const PQC_VERIFY = "0x0000000000000000000000000000000000000a01";
@@ -81,7 +82,11 @@ add("Rule agent-evm (allowed_evm_calls)",
 // 6. Simulasi openOrder dari agent EOA (EVM langsung, tanpa tx). Pesanan valid dibangun seperti run sebelumnya.
 const now = (await pub.getBlock()).timestamp;
 const day = now + 86400n;
-const buyer = walletFor("BUYER").address, merchant = walletFor("MERCHANT").address;
+const buyer = walletFor("BUYER").address, merchant = walletFor(MROLE).address;
+const registryAbi = artifact("NirviaRegistry");
+const bond = await pub.readContract({ address: deployed.NirviaRegistry, abi: registryAbi, functionName: "bondOf", args: [merchant] });
+const active = await pub.readContract({ address: deployed.NirviaRegistry, abi: registryAbi, functionName: "isActive", args: [merchant] });
+add(`Bond dan isActive ${MROLE} (${merchant})`, `bondOf ${bond} (raw), isActive ${active}`, "eth_call bondOf dan isActive di NirviaRegistry");
 const amount = 1_000_000n;
 const mandate = {
   escrow: ESCROW, chainId: CHAIN_ID, buyer, agent, buyerKeyHash: keccak256(pk), maxTotal: amount, maxUnitPrice: amount, quantity: 1,
@@ -95,7 +100,7 @@ const cart = {
   attributesHash: attrHash({ size: "M" }), shipBy: now + 900n, cartNonce: toHex(crypto.getRandomValues(new Uint8Array(32))),
 };
 const cartMsg = encodeCart(cart);
-const cartSig = signBytes("MERCHANT", cartMsg);
+const cartSig = signBytes(MROLE, cartMsg);
 let sim;
 try {
   const r = await pub.simulateContract({
@@ -110,7 +115,7 @@ add("Simulasi openOrder dari agent EOA", sim, "pub.simulateContract openOrder, a
 // Tulis bagian sesuai tahap. Bagian lain dari run sebelumnya dipertahankan.
 const file = path.join(repo, "docs", "evidence", "post-upgrade-v3.2.9.md");
 const head = `# Pemeriksaan setelah upgrade testnet v3.2.9\n\nDibuat oleh \`scripts/chain/verify/post-upgrade-check.mjs\` (read-only, tanpa tx). Chain qorechain-diana, RPC https://evm-testnet.qore.host, REST https://api-testnet.qore.host. Angka dan hasil dari output skrip.\n`;
-const section = `\n## Tahap ${STAGE === "before" ? "sebelum" : "sesudah"} top-up bond merchant\n\nWaktu cek (UTC): ${new Date().toISOString()}. Blok head: ${(await pub.getBlock()).number}.\n\n| Cek | Hasil | Bukti |\n|---|---|---|\n${rows.map((r) => `| ${r.cek} | ${r.hasil} | ${r.bukti} |`).join("\n")}\n`;
+const section = `\n## Tahap ${STAGE === "before" ? "sebelum" : "sesudah"} top-up bond merchant (${MROLE})\n\nWaktu cek (UTC): ${new Date().toISOString()}. Blok head: ${(await pub.getBlock()).number}.\n\n| Cek | Hasil | Bukti |\n|---|---|---|\n${rows.map((r) => `| ${r.cek} | ${r.hasil} | ${r.bukti} |`).join("\n")}\n`;
 let existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : head;
 if (existing.includes(`## Tahap ${STAGE === "before" ? "sebelum" : "sesudah"}`)) {
   existing = existing.slice(0, existing.indexOf(`\n## Tahap ${STAGE === "before" ? "sebelum" : "sesudah"}`));
