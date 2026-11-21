@@ -1,4 +1,5 @@
-// Gerbang dashboard merchant. Ini GERBANG UX, bukan keamanan: data Registry publik, dan kontrak tetap yang memutus.
+// Logika gerbang wallet dan mode tamu (murni, tanpa React atau jaringan). Tampilan memakai hasil fungsi ini.
+// Ini GERBANG UX, bukan keamanan: data Registry publik, dan kontrak tetap yang memutus.
 // Fungsi ini murni (tanpa wallet, tanpa jaringan) supaya keputusannya bisa diuji.
 
 export const CHAIN_ID_HEX = "0x2648"; // QoreChain testnet, EVM chain ID 9800

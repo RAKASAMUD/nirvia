@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { merchantGate, regStatus, CHAIN_OK, DEMO_MERCHANT } from "@/lib/merchant/gate";
+import { merchantGate, regStatus, CHAIN_OK, DEMO_MERCHANT } from "@/lib/auth-gate";
 
 const ACCOUNT = "0xEffE2A5bE1AaF5E19358D989C2adFD6B6eB38Fd8";
 const MIN = 100_000_000n;

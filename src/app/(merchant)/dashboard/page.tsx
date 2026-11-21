@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPublicClient, http, keccak256, stringToHex, toHex, hexToBytes, type Hex } from "viem";
 import { generateBuyerKey, signPayload, type BuyerKey } from "@/lib/pq/sign";
 import { loadKey, saveKey, MERCHANT } from "@/lib/pq/keystore";
 import { buildCart, encodeCart, encodeShipClaim, attributesHashOf } from "@/lib/mandate/encode";
-import { connectWallet, hasWallet, readAccounts, readChainId, sendViaWallet, subscribeWallet } from "@/lib/chain/wallet";
+import { sendViaWallet } from "@/lib/chain/wallet";
 import { qorechainTestnet } from "@/lib/chain/testnet";
 import { approveCeiling } from "@/lib/mandate/approve";
 import { txOutcome, fmtFusd, fmtFusdNumber, type TxState } from "@/lib/chain/txstatus";
 import { encodeCartLink, parseFusdInput, shortHex } from "@/lib/format";
 import { groupMerchantOrders, readMerchantOrders, type MerchantOrder } from "@/lib/chain/merchant-orders";
 import { escrowAbi as orderReadAbi } from "@/lib/chain/order-abi";
-import { CHAIN_OK, DEMO_MERCHANT, merchantGate, regStatus, type RegStatus, type GateView } from "@/lib/merchant/gate";
+import { useMerchantGate, type Reg } from "@/lib/auth-gate-hook";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
@@ -24,7 +24,6 @@ import s from "./dashboard.module.css";
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY as Hex | undefined;
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const FUSD = process.env.NEXT_PUBLIC_FUSD as Hex | undefined;
-const PQC_KEY_STATUS = "0x0000000000000000000000000000000000000a02" as Hex;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const DEFAULT_BOND = "100"; // fUSD, sama dengan minBond di kontrak (D1)
 
@@ -52,14 +51,6 @@ const registryAbi = [
   },
 ] as const;
 
-const pqcKeyStatusAbi = [
-  {
-    type: "function", name: "pqcKeyStatus", stateMutability: "view",
-    inputs: [{ name: "who", type: "address" }],
-    outputs: [{ type: "bool" }, { type: "uint8" }, { type: "bytes" }, { type: "bool" }],
-  },
-] as const;
-
 const escrowAbi = [
   {
     type: "function", name: "submitShipClaim", stateMutability: "nonpayable",
@@ -71,80 +62,13 @@ const client = createPublicClient({ chain: qorechainTestnet, transport: http() }
 
 type CartShare = { cartMsg: Hex; cartSig: Hex; merchantPk: Hex; cartHash: Hex };
 type Tx = { label: string; hash: Hex; state: TxState; reason?: string };
-type Reg = RegStatus & { possession: boolean };
-
-// Baca Registry untuk satu alamat. Gagal apa pun = error (gerbang tetap tertutup).
-async function readRegistry(addr: Hex): Promise<Reg> {
-  if (!REGISTRY) throw new Error("registry not configured");
-  const [active, minBond, bond, pubkey, pq] = await Promise.all([
-    client.readContract({ address: REGISTRY, abi: registryAbi, functionName: "isActive", args: [addr] }),
-    client.readContract({ address: REGISTRY, abi: registryAbi, functionName: "minBond" }),
-    client.readContract({ address: REGISTRY, abi: registryAbi, functionName: "bondOf", args: [addr] }),
-    client.readContract({ address: REGISTRY, abi: registryAbi, functionName: "pubkeyOf", args: [addr] }),
-    // Hanya untuk tampilan (PQ key proven). Precompile mati = dianggap belum terbukti.
-    client
-      .readContract({ address: PQC_KEY_STATUS, abi: pqcKeyStatusAbi, functionName: "pqcKeyStatus", args: [addr] })
-      .catch(() => null),
-  ]);
-  return { ...regStatus({ active, bond, minBond, pubkey }), possession: pq?.[3] === true };
-}
 
 export default function MerchantDashboard() {
-  const [account, setAccount] = useState<Hex | null>(null);
-  const [chainId, setChainId] = useState<string | null>(null);
-  // Hasil baca Registry disimpan bersama alamatnya, supaya hasil akun lama tidak tampil untuk akun baru.
-  const [reg, setReg] = useState<{ account: Hex; value: Reg | "error" } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const [guest, setGuest] = useState(false); // mode tamu: hanya di state, tidak disimpan
-  const [msg, setMsg] = useState<string | null>(null);
-
-  const chainOk = CHAIN_OK(chainId);
-  // Akun yang dibaca: wallet, atau merchant demo di mode tamu.
-  const target: Hex | null = account ?? (guest ? DEMO_MERCHANT : null);
-
-  // Auto-reconnect dari izin yang sudah ada (eth_accounts, tanpa popup). Sesi tidak disimpan di localStorage.
-  useEffect(() => {
-    let alive = true;
-    readAccounts().then((a) => alive && setAccount(a)).catch(() => undefined);
-    readChainId().then((c) => alive && setChainId(c)).catch(() => undefined);
-    const off = subscribeWallet({
-      onAccounts: (accs) => setAccount(accs[0] ?? null),
-      onChain: (c) => setChainId(c),
-    });
-    return () => {
-      alive = false;
-      off();
-    };
-  }, []);
-
-  // Cek ulang Registry setiap akun atau chain berubah (dan saat Try again).
-  useEffect(() => {
-    if (!target || (account && !chainOk)) return;
-    let alive = true;
-    readRegistry(target)
-      .then((value) => alive && setReg({ account: target, value }))
-      .catch(() => alive && setReg({ account: target, value: "error" }));
-    return () => {
-      alive = false;
-    };
-  }, [target, account, chainOk, attempt]);
-
-  const current: Reg | "error" | "loading" =
-    reg && target && reg.account.toLowerCase() === target.toLowerCase() ? reg.value : "loading";
-  const view: GateView = merchantGate({ account, chainOk, guest, reg: current });
-  const readOnly = !account; // hanya mode tamu yang tanpa wallet
-
-  async function onConnect() {
-    setMsg(null);
-    if (!hasWallet()) return setMsg("No wallet found. Install a browser wallet, then reload this page.");
-    try {
-      const a = await connectWallet();
-      setGuest(false);
-      setAccount(a);
-    } catch {
-      setMsg("Connection was rejected or failed in the wallet.");
-    }
-  }
+  const g = useMerchantGate();
+  const { view, account, guest, readOnly, reg: current, chainOk } = g;
+  const target = g.address;
+  const msg = g.error;
+  const onConnect = g.connect;
 
   return (
     <>
@@ -172,7 +96,7 @@ export default function MerchantDashboard() {
             )}
             <div className={s.actions}>
               <Button onClick={onConnect} arrow>Connect wallet</Button>
-              <Button variant="ghost" onClick={() => setGuest(true)}>Continue as guest</Button>
+              <Button variant="ghost" onClick={g.continueAsGuest}>Continue as guest</Button>
             </div>
             {msg && <p role="status" className={s.noticeError}>{msg}</p>}
           </section>
@@ -185,7 +109,7 @@ export default function MerchantDashboard() {
             <h2 id="err-h" className={s.h2}>Registry not read</h2>
             <p className={s.notice}>The registry could not be read for this wallet. The dashboard stays closed until it can.</p>
             <div className={s.actions}>
-              <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+              <Button variant="secondary" onClick={g.retry}>Try again</Button>
             </div>
           </section>
         )}
@@ -555,6 +479,13 @@ function MerchantConsole({ account, reg, view, readOnly }: { account: Hex; reg: 
         <section className={s.card} aria-labelledby="txs" data-testid="tx-list">
           <h2 id="txs" className={s.h2}>Transaction status</h2>
           {txs.some((t) => t.state === "pending") && <TxLoader label="Waiting for a transaction to be confirmed…" />}
+          {!txs.some((t) => t.state === "pending") && txs[0] && (
+            <TxLoader
+              key={txs[0].hash}
+              label={txs[0].state === "ok" ? "Latest transaction succeeded." : "Latest transaction failed."}
+              state={txs[0].state === "ok" ? "ok" : "fail"}
+            />
+          )}
           <ul className={s.txList}>
             {txs.map((t) => (
               <li key={t.hash} data-testid="tx-row" className={s.txRow}>
