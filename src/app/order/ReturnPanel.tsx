@@ -124,6 +124,9 @@ export function ReturnPanel({ orderId, order, returnWindow, onDone }: { orderId:
       {stage === "refunded" && <p className={s.notice}>Return completed. Funds went back to the buyer.</p>}
 
       {busy && <TxLoader label={steps.filter((st) => st.state === "pending").at(-1)?.label ?? "Working…"} />}
+      {!busy && steps.length > 0 && (steps.some((st) => st.state === "failed")
+        ? <TxLoader label="A step failed." state="fail" />
+        : steps.every((st) => st.state === "ok") ? <TxLoader label="All steps confirmed." state="ok" /> : null)}
 
       {steps.length > 0 && (
         <ol className={s.txBox} data-testid="return-steps">

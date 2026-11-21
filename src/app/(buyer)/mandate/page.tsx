@@ -14,6 +14,7 @@ import { BurnerPanel } from "@/components/BurnerPanel";
 import { BurnerApprove } from "@/components/BurnerApprove";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
+import { OwlStatus } from "@/components/mascot/OwlStatus";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -44,12 +45,14 @@ function Step({
   state,
   summary,
   children,
+  reaction,
 }: {
   n: number;
   title: string;
   state: "done" | "now" | "locked";
   summary?: string;
   children?: React.ReactNode;
+  reaction?: React.ReactNode;
 }) {
   if (state === "done") {
     return (
@@ -58,6 +61,7 @@ function Step({
           <span className={s.check} aria-hidden="true">✓</span>
           <span className={s.stepTitle}>{title}</span>
           {summary && <span className={s.stepSummary}>{summary}</span>}
+          {reaction}
           <span className={s.edit}>Edit</span>
         </summary>
         <div className={s.doneBody}>{children}</div>
@@ -95,6 +99,7 @@ function MandatePageInner() {
   const [prompt, setPrompt] = useState("");
   const [buyer, setBuyer] = useState("");
   const [draft, setDraft] = useState<DraftView | null>(null);
+  const [translating, setTranslating] = useState(false);
   const [mandate, setMandate] = useState<Mandate | null>(null);
   const [signed, setSigned] = useState<Signed | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +127,17 @@ function MandatePageInner() {
     }
   }
 
+  // Owl memeluk selama menunggu agen; selesai atau gagal, status ikut berubah.
   async function onTranslate() {
+    setTranslating(true);
+    try {
+      await translate();
+    } finally {
+      setTranslating(false);
+    }
+  }
+
+  async function translate() {
     setError(null);
     setDraft(null);
     setSigned(null);
@@ -242,15 +257,16 @@ function MandatePageInner() {
                 value={prompt} onChange={(e) => setPrompt(e.target.value)} />
               <div className={s.actions}>
                 <Button onClick={onTranslate} disabled={!key}>Translate</Button>
+                {translating && <OwlStatus state="waiting" size={40} />}
               </div>
             </Step>
 
-            <Step n={3} title="Check what the agent drafted" state={stepSign} summary="Signed in your browser with ML-DSA-87">
+            <Step n={3} title="Check what the agent drafted" state={stepSign} summary="Signed in your browser with ML-DSA-87"
+              reaction={signed ? <OwlStatus state="ok" size={32} /> : undefined}>
               {draft && (
                 <>
                   <div className={s.draftRow}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- <img> biasa agar tidak menambah next/image ke route ini */}
-                    <img src="/mascot/owl-poster.webp" alt="Nirvia agent" width={40} height={40} className={s.draftAvatar} />
+                    <OwlStatus size={40} className={s.draftAvatar} />
                     <p data-testid="draft" className={s.sentence}>
                       Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
                       <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))}</span> only from{" "}
@@ -359,7 +375,12 @@ function MandatePageInner() {
         </div>
 
         <div className={s.foot}>
-          {error && <p role="alert" className={s.noticeError}>{error}</p>}
+          {error && (
+            <div className={s.errorRow}>
+              <OwlStatus state="fail" size={32} />
+              <p role="alert" className={s.noticeError}>{error}</p>
+            </div>
+          )}
           <Link className={s.back} href="/">Back to home</Link>
         </div>
       </main>

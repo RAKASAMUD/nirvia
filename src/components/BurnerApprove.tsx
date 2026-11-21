@@ -105,6 +105,9 @@ export function BurnerApprove({ token, spender, amount, signedBuyer }: Props) {
       )}
 
       {approve?.state === "pending" && <TxLoader label="Waiting for the approve transaction…" />}
+      {approve && approve.state !== "pending" && (
+        <TxLoader label={approve.state === "ok" ? "Approve confirmed." : "Approve failed."} state={approve.state === "ok" ? "ok" : "fail"} />
+      )}
 
       {msg && <p className="notice" role="status">{msg}</p>}
     </section>

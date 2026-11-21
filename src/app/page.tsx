@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -54,16 +53,12 @@ export default function Home() {
       <main>
         {/* ===== Hero ===== */}
         <section className={s.hero} aria-labelledby="hero-title">
-          <div className={s.heroArt} aria-hidden="true" />
-          <div className={s.heroClip} aria-hidden="true" />
-
-          <div className={s.mobileArt}>
-            <Image src="/images/hero.png" alt="" width={1376} height={768} priority sizes="(max-width: 860px) 100vw" />
-          </div>
-
           <div className={`${s.wrap} ${s.heroText}`}>
             <h1 id="hero-title" className={s.hold}>
               <span className={s.holdWord}>HOLD</span>
+              <span className={s.heroOwl} aria-hidden="true">
+                <MascotViewer variant="hero" />
+              </span>
               <span className={s.first}>first.</span>
             </h1>
           </div>
@@ -92,7 +87,7 @@ export default function Home() {
           <div className={s.wrap}>
             <p className={s.eyebrow}>The agent</p>
             <div className={s.mascotGrid}>
-              <MascotViewer />
+              <MascotViewer variant="agent" />
               <div>
                 <h2 id="agent-title" className={s.h2}>Meet the agent</h2>
                 <p className={s.lede}>

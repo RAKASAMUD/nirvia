@@ -457,3 +457,10 @@
   object-fit: contain;
   background: var(--lime-soft);
 }
+
+/* Pesan gagal dengan maskot yang menggeleng di sebelahnya. */
+.errorRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

@@ -1,4 +1,6 @@
-/* Bingkai maskot: kartu putih dengan stroke hijau 2px (aturan stroke: putih di atas kanvas). */
+/* Maskot. Warna dan stroke mengikuti ui-spec: kartu putih stroke hijau 2px; hero tanpa bingkai. */
+
+/* Varian agent: kartu seperti sebelumnya. */
 .frame {
   position: relative;
   width: 100%;
@@ -11,19 +13,115 @@
   overflow: hidden;
 }
 
-.frame model-viewer {
+/* Varian hero: owl di atas latar kanvas, tanpa kartu. */
+.bare {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+}
+
+.lift {
+  width: 100%;
+  height: 100%;
+}
+
+.frame model-viewer,
+.bare model-viewer {
+  display: block;
   width: 100%;
   height: 100%;
   background: transparent;
 }
 
 /* Bar loading bawaan model-viewer terlihat seperti garis abu di tepi kartu; poster sudah cukup sebagai tanda loading. */
-.frame model-viewer::part(default-progress-bar) {
+.frame model-viewer::part(default-progress-bar),
+.bare model-viewer::part(default-progress-bar) {
   display: none;
 }
 
 .poster {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform-origin: 50% 85%;
+}
+
+/* Bayangan lembut untuk poster 2D (3D memakai bayangan model-viewer). */
+.bare .poster {
+  filter: drop-shadow(0 22px 14px rgba(25, 27, 28, 0.22));
+}
+
+/* Idle: owl naik-turun pelan. Mati kalau reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .lift {
+    animation: owlFloat 5.5s ease-in-out infinite;
+  }
+}
+
+@keyframes owlFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Avatar dan loader status. Ukuran dari prop (inline style). */
+.status {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  transform-origin: 50% 90%;
+}
+
+.waiting {
+  transform: scale(1.03, 0.95); /* memeluk: sedikit gepeng, diam */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ok {
+    animation: owlHop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) 1;
+  }
+
+  .fail {
+    animation: owlShake 0.5s ease-in-out 1;
+  }
+}
+
+@keyframes owlHop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  35% {
+    transform: translateY(-10px) scale(0.98, 1.04);
+  }
+  70% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes owlShake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-9deg);
+  }
+  40% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
 }
