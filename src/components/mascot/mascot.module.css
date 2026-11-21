@@ -125,3 +125,47 @@
     transform: rotate(4deg);
   }
 }
+
+/* Bayangan ellipse lembut di bawah kaki owl (hero desktop). Mengecil saat owl naik supaya tidak terlihat melayang.
+   Di layar kecil poster memakai drop-shadow sendiri, jadi ellipse dimatikan. */
+.bare::before {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 3%;
+  height: 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(25, 27, 28, 0.34), rgba(25, 27, 28, 0));
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.bare > .lift {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 860px) {
+  .bare::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bare::before {
+    animation: owlShadow 5.5s ease-in-out infinite;
+  }
+}
+
+@keyframes owlShadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.82);
+    opacity: 0.7;
+  }
+}

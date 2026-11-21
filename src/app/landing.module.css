@@ -100,31 +100,50 @@
 }
 
 @media (min-width: 861px) {
+  /* Hero mengisi viewport. Owl = bintang: kotak min(60vh, 560px), visual owl sekitar 0,85 dari kotak, di tengah. Teks di kiri dan kanan owl, boleh masuk ke ruang kosong owl. */
   .hero {
-    aspect-ratio: 1440 / 900;
-    min-height: 0;
+    height: 100vh;
+    height: 100svh;
+    min-height: 680px;
+    --owl: min(60vh, 560px);
   }
 
   .heroText {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
     width: min(1360px, calc(100% - 80px));
-    padding: 240px 0 0;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 96px 0 clamp(150px, 24vh, 210px);
   }
 
-  /* Tiga kolom: HOLD rata kanan ke owl, first. rata kiri dari owl. Ukuran diatur agar satu baris muat di 861px (lihat catatan). */
+  /* Satu baris: HOLD | owl | first. Owl di depan teks (z-index), margin negatif membuat teks masuk ke ruang kosong owl. */
   .hold {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    display: flex;
     align-items: center;
-    column-gap: 16px;
+    justify-content: center;
     row-gap: 0;
-    font-size: clamp(56px, 6.9vw, 112px);
+    font-size: clamp(56px, 8.4vw, 120px);
   }
 
-  .holdWord {
-    justify-self: end;
+  .holdWord,
+  .first {
+    position: relative;
+    z-index: 1;
+    flex: none;
   }
 
   .heroOwl {
-    width: clamp(150px, 14vw, 240px);
+    position: relative;
+    z-index: 2;
+    flex: none;
+    width: var(--owl);
+    margin-inline: calc(var(--owl) * -0.2);
   }
 
   .heroBottom {

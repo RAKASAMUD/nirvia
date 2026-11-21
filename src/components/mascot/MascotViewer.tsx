@@ -154,7 +154,7 @@ export function MascotViewer({ variant }: { variant: Variant }) {
             disable-zoom=""
             interaction-prompt="none"
             environment-image="neutral"
-            shadow-intensity="0.6"
+            shadow-intensity={variant === "hero" ? "0" : "0.6"}
             shadow-softness="1"
             exposure="1"
             camera-orbit={`0deg ${BASE_PHI}deg auto`}
