@@ -306,3 +306,27 @@
 .orderMeta span {
   color: var(--ink-dim);
 }
+
+/* Mode tamu: bilah jelas di atas, read only. Tanpa isi oranye (CTA oranye hanya tombol Connect di layar terkunci). */
+.guestBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 2px solid var(--green);
+}
+
+.guestText {
+  margin: 0;
+  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.tab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

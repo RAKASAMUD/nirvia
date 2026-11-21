@@ -35,7 +35,7 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 - **Bonds on both sides.** Merchants and agents each stake at least 100 fUSD in the registry. An agent's open orders must stay covered by its bond (A6). A merchant that loses a dispute is fined from its bond.
 - **Returns inside escrow.** The buyer requests a return with a signature from the mandate key. The merchant accepts or rejects within the return window. If the merchant stays silent, the buyer claims the refund.
 - **Agent limits from the chain.** The agent key is an `x/abstractaccount` authenticator allowed to call one function (`openOrder`) on one contract. Buyer EVM access goes through a narrow EVM window (target contracts, tx count, value cap, block lifetime).
-- **Web app.** Buyer wizard (`/mandate`), merchant dashboard with orders grouped by action (`/dashboard`), and order page with timeline, dispute and return (`/order`).
+- **Web app.** Buyer wizard (`/mandate`), merchant dashboard with orders grouped by action (`/dashboard`, opens after a registered merchant wallet connects; read-only guest view for the demo merchant; this is a UX gate, not a security boundary, since Registry data is public), and order page with timeline, dispute and return (`/order`).
 
 **What works today:** contracts deployed and wired on `qorechain-diana`. Nine attack scenarios rejected on testnet. Both dispute outcomes and all three return paths ran on testnet (below), driven by a script that uses the same dispute and return helpers as the web UI. The web UI buttons for dispute and return are built but have not yet been clicked through end to end on testnet.
 

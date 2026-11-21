@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { stubWallet } from "./wallet-stub";
 
 // Verifikasi UI: tanpa error konsol, tanpa scroll horizontal, screenshot ke docs/screenshots.
 // Dua set data: normal (nilai sehari-hari) dan terburuk (nama panjang, angka sangat besar, daftar panjang).
@@ -78,11 +79,10 @@ for (const s of SIZES) {
 
     test("dasbor, data normal", async ({ page }) => {
       const errors = watch(page);
+      await stubWallet(page);
       await page.goto("/dashboard");
       await page.getByRole("button", { name: "Store & bond" }).click();
       await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
-      await page.getByLabel("Merchant wallet address").fill("0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1");
-      await page.getByLabel("Store name").fill("Toko Kaos Bandung");
       await page.getByRole("button", { name: "Sign a cart" }).click();
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
       await page.getByRole("button", { name: "Sign cart" }).click();
@@ -94,11 +94,10 @@ for (const s of SIZES) {
 
     test("dasbor, data terburuk", async ({ page }) => {
       const errors = watch(page);
+      await stubWallet(page);
       await page.goto("/dashboard");
       await page.getByRole("button", { name: "Store & bond" }).click();
       await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
-      await page.getByLabel("Merchant wallet address").fill("0x" + "e1".repeat(20));
-      await page.getByLabel("Store name").fill("Toko Kerajinan Tangan Nusantara Sejahtera Abadi Sekali Sekali Lagi");
       await page.getByRole("button", { name: "Sign a cart" }).click();
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
       await page.getByLabel("Total").fill("123456789012345678901234567890");
