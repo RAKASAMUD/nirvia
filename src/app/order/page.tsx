@@ -14,7 +14,7 @@ import { courtAbi, escrowAbi, OUTCOME_LABEL, STATE_LABEL, type OrderView } from 
 import { RULES } from "@/lib/agent/facts";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
-import { FloatingHeader } from "@/components/ui/FloatingHeader";
+import { AppHeader } from "@/components/ui/AppHeader";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { TechnicalDetails } from "@/components/ui/TechnicalDetails";
@@ -23,12 +23,6 @@ import s from "./order.module.css";
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const COURT = process.env.NEXT_PUBLIC_COURT as Hex | undefined;
 const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
-
-const TABS = [
-  { key: "buyer", label: "Buyer", href: "/mandate" },
-  { key: "merchant", label: "Merchant", href: "/dashboard" },
-  { key: "orders", label: "Orders", href: "/order" },
-];
 
 // Lapisan yang menolak tiap skenario serangan. Bukti tx ada di docs/evidence/attacks.md.
 const LAYERS: [string, string, string][] = [
@@ -258,9 +252,9 @@ function OrderPageInner() {
 
   return (
     <>
-      <FloatingHeader active="orders" tabs={TABS} />
+      <AppHeader />
 
-      <main className={s.page}>
+      <main className={`app-canvas ${s.page}`}>
         <header className={s.intro}>
           {o ? (
             <>
