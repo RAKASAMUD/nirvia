@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { stubWallet } from "./wallet-stub";
+import { stubAgent, CATALOG_MERCHANT } from "./agent-stub";
 
 // Verifikasi UI: tanpa error konsol, tanpa scroll horizontal, screenshot ke docs/screenshots.
 // Dua set data: normal (nilai sehari-hari) dan terburuk (nama panjang, angka sangat besar, daftar panjang).
@@ -42,23 +43,25 @@ async function noOverflow(page: Page) {
   expect(r, "scroll horizontal").toBeLessThanOrEqual(0);
 }
 
-async function mandateFlow(page: Page, draft: object) {
-  await page.route("**/api/agent/parse", (route) => route.fulfill({ json: { draft } }));
+async function mandateFlow(page: Page, base: { merchantAllowlist: string[] } & object) {
+  // Produk dari katalog harus ada di allowlist mandat, kalau tidak halaman menolaknya (lihat chat.spec).
+  const draft = { ...base, merchantAllowlist: [CATALOG_MERCHANT, ...base.merchantAllowlist] };
+  await stubAgent(page, { draft });
   await page.route("**/api/chain/window**", (route) => route.fulfill({ json: { live: true, expiryHeight: "10262594", remainingBlocks: "1200", remainingTxs: "12", remainingValue: "5000000" } }));
   await page.goto("/mandate");
   await page.getByRole("button", { name: "Create key" }).click();
   await expect(page.getByTestId("key-status")).toContainText("Key saved", { timeout: 60_000 });
-  await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M");
-  await page.getByRole("button", { name: "Translate" }).click();
+  await page.getByLabel("Message to the agent").fill("Beli kaos ukuran M");
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
   await page.getByLabel("Buyer wallet address").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");
   await page.getByRole("button", { name: "Sign mandate" }).click();
-  // Setelah tanda tangan, langkah 3 menutup (done) dan panel setup burner ada di dalamnya. Cukup cek ada di DOM.
+  // Urutan kartu di chat: mandat ditandatangani -> kartu produk -> kartu approve -> kartu permintaan keranjang.
   await expect(page.getByTestId("signature-status")).toContainText("Signed");
-  await expect(page.getByTestId("burner-panel")).toBeAttached();
-  // Approve ada di langkah 4, yang terbuka setelah sign.
+  // Kartu approve dan permintaan keranjang ditambahkan setelah /api/agent/select selesai.
+  await expect(page.getByTestId("cart-request-card")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("burner-approve-panel")).toBeVisible();
-  // Dua "Technical details" di halaman (langkah 3 dan 5). Ambil yang berisi kotak JSON penawaran.
+  // Kotak JSON penawaran ada di dalam kartu permintaan keranjang (Technical details).
   await page.locator("details", { has: page.getByLabel("Merchant offer JSON") }).locator("summary").click();
   await page.getByLabel("Merchant offer JSON").fill("{\"cartMsg\":\"0x00\",\"cartSig\":\"0x00\",\"merchantPk\":\"0x00\"}");
   await expect(page.getByTestId("message-badge")).toContainText("Not verified");
@@ -85,7 +88,7 @@ for (const s of SIZES) {
       await page.getByRole("button", { name: "Create or load ML-DSA key" }).click();
       await page.getByRole("button", { name: "Sign a cart" }).click();
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
-      await page.getByRole("button", { name: "Sign cart" }).click();
+      await page.locator("#dash-cart").getByRole("button", { name: "Sign cart" }).click();
       await expect(page.getByTestId("cart-status")).toBeVisible();
       await noOverflow(page);
       await page.screenshot({ path: `docs/screenshots/dasbor-normal-${s.name}.png`, fullPage: true });
@@ -101,7 +104,7 @@ for (const s of SIZES) {
       await page.getByRole("button", { name: "Sign a cart" }).click();
       await page.getByLabel("intentHash").fill("0x" + "cd".repeat(32));
       await page.getByLabel("Total").fill("123456789012345678901234567890");
-      await page.getByRole("button", { name: "Sign cart" }).click();
+      await page.locator("#dash-cart").getByRole("button", { name: "Sign cart" }).click();
       await expect(page.getByTestId("cart-status")).toBeVisible();
       await noOverflow(page);
       await page.screenshot({ path: `docs/screenshots/dasbor-${s.name}.png`, fullPage: true });
