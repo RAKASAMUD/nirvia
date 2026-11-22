@@ -21,7 +21,7 @@
   border-radius: 999px;
   background: var(--green);
   color: var(--lime-soft);
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   white-space: nowrap;
 }
 
@@ -49,7 +49,7 @@
 
 .eyebrow {
   margin: 0;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -80,7 +80,7 @@
 
 .bondLabel {
   margin: 0;
-  font: 400 18px/1.1 var(--font-mono), monospace;
+  font: 500 14px/1.1 var(--font-mono), monospace;
   color: var(--lime-soft);
   text-transform: uppercase;
 }
@@ -99,7 +99,7 @@
 
 .bondCaption {
   margin: 10px 0 0;
-  font: 400 18px/1.3 var(--font-mono), monospace;
+  font: 500 14px/1.3 var(--font-mono), monospace;
   color: #ffffffdd;
 }
 
@@ -154,7 +154,7 @@
 }
 
 .label {
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   color: var(--ink-dim);
   overflow-wrap: anywhere;
 }
@@ -210,7 +210,7 @@
   display: grid;
   gap: 8px 16px;
   margin: 0;
-  font: 400 18px/1.4 var(--font-mono), monospace;
+  font: 500 14px/1.4 var(--font-mono), monospace;
   color: var(--ink-dim);
 }
 
@@ -263,7 +263,7 @@
 /* Daftar order (skill color-60-30-10: kotak dibedakan menurut prioritas). */
 .groupTitle {
   margin: 8px 0 0;
-  font: 400 22px/1.2 var(--font-mono), monospace;
+  font: 500 16px/1.2 var(--font-mono), monospace;
   color: var(--green);
 }
 .orderList {

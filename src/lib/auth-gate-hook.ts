@@ -25,6 +25,8 @@ const pqcKeyStatusAbi = [
   },
 ] as const;
 
+const GUEST_KEY = "nirvia.guest";
+
 const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
 
 export type Reg = RegStatus & { possession: boolean };
@@ -50,6 +52,7 @@ export type WalletGate = {
   account: Hex | null; // wallet yang tersambung
   guest: boolean; // mode tamu aktif
   readOnly: boolean; // tanpa wallet: aksi tulis nonaktif
+  ready: boolean; // cek izin wallet dan sesi tamu awal sudah selesai (sebelum itu, jangan putuskan "tanpa sesi")
   address: Hex | null; // alamat yang dibaca: wallet, atau merchant demo di mode tamu
   reg: Reg | "error" | "loading";
   chainOk: boolean;
@@ -65,7 +68,8 @@ export function useMerchantGate(): WalletGate {
   // Hasil baca Registry disimpan bersama alamatnya, supaya hasil akun lama tidak tampil untuk akun baru.
   const [reg, setReg] = useState<{ account: Hex; value: Reg | "error" } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [guest, setGuest] = useState(false); // mode tamu: hanya di state, tidak disimpan
+  const [guest, setGuest] = useState(false); // mode tamu: sesi tab ini saja (sessionStorage), hilang saat tab ditutup
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const chainOk = CHAIN_OK(chainId);
@@ -75,7 +79,15 @@ export function useMerchantGate(): WalletGate {
   // Auto-reconnect dari izin yang sudah ada (eth_accounts, tanpa popup).
   useEffect(() => {
     let alive = true;
-    readAccounts().then((a) => alive && setAccount(a)).catch(() => undefined);
+    try {
+      if (sessionStorage.getItem(GUEST_KEY) === "1") setGuest(true);
+    } catch {
+      /* sessionStorage tidak tersedia: tamu hanya hidup di state */
+    }
+    readAccounts()
+      .then((a) => alive && setAccount(a))
+      .catch(() => undefined)
+      .finally(() => alive && setReady(true));
     readChainId().then((c) => alive && setChainId(c)).catch(() => undefined);
     const off = subscribeWallet({
       onAccounts: (accs) => setAccount(accs[0] ?? null),
@@ -109,6 +121,11 @@ export function useMerchantGate(): WalletGate {
     try {
       const a = await connectWallet();
       setGuest(false);
+      try {
+        sessionStorage.removeItem(GUEST_KEY);
+      } catch {
+        /* abaikan */
+      }
       setAccount(a);
     } catch {
       setError("Connection was rejected or failed in the wallet.");
@@ -120,12 +137,20 @@ export function useMerchantGate(): WalletGate {
     account,
     guest,
     readOnly: !account,
+    ready,
     address,
     reg: current,
     chainOk,
     error,
     connect,
-    continueAsGuest: () => setGuest(true),
+    continueAsGuest: () => {
+      try {
+        sessionStorage.setItem(GUEST_KEY, "1");
+      } catch {
+        /* abaikan */
+      }
+      setGuest(true);
+    },
     retry: () => setAttempt((n) => n + 1),
   };
 }

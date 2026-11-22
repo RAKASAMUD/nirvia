@@ -16,7 +16,7 @@
 
 .eyebrow {
   margin: 0;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -30,7 +30,7 @@
 
 .accent {
   margin: 4px 0 0;
-  font: 400 clamp(34px, 3.8vw, 50px)/1.1 var(--font-mono), monospace;
+  font: 700 clamp(26px, 3vw, 38px)/1.1 var(--font-mono), monospace;
   color: var(--green);
 }
 
@@ -115,14 +115,14 @@
 }
 
 .stepSummary {
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   color: var(--ink-dim);
   overflow-wrap: anywhere;
 }
 
 .edit {
   margin-left: auto;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -146,7 +146,7 @@
 }
 
 .lockNote {
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   color: var(--ink-faint);
 }
 
@@ -212,7 +212,7 @@
 }
 
 .label {
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   color: var(--ink-dim);
 }
 
@@ -301,7 +301,7 @@
   display: grid;
   gap: 8px 16px;
   margin: 0;
-  font: 400 18px/1.4 var(--font-mono), monospace;
+  font: 500 14px/1.4 var(--font-mono), monospace;
   color: var(--ink-dim);
 }
 
@@ -341,7 +341,7 @@
 
 .spendLabel {
   margin: 0;
-  font: 400 18px/1.1 var(--font-mono), monospace;
+  font: 500 14px/1.1 var(--font-mono), monospace;
   color: var(--lime-soft);
   text-transform: uppercase;
 }
@@ -362,7 +362,7 @@
 
 .spendCaption {
   margin: 10px 0 0;
-  font: 400 18px/1.3 var(--font-mono), monospace;
+  font: 500 14px/1.3 var(--font-mono), monospace;
   color: #ffffffdd;
 }
 
@@ -391,7 +391,7 @@
 }
 
 .limitsMeta {
-  font: 400 16px/1.2 var(--font-mono), monospace;
+  font: 500 13px/1.2 var(--font-mono), monospace;
   color: var(--ink-faint);
 }
 
@@ -420,7 +420,7 @@
   border-radius: 999px;
   background: var(--green);
   color: var(--lime-soft);
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   white-space: nowrap;
 }
 
@@ -433,7 +433,7 @@
 }
 
 .back {
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   color: var(--green);
 }
 

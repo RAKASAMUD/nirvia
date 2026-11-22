@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPublicClient, http, keccak256, stringToHex, toHex, hexToBytes, type Hex } from "viem";
 import { generateBuyerKey, signPayload, type BuyerKey } from "@/lib/pq/sign";
 import { loadKey, saveKey, MERCHANT } from "@/lib/pq/keystore";
@@ -69,6 +70,12 @@ export default function MerchantDashboard() {
   const target = g.address;
   const msg = g.error;
   const onConnect = g.connect;
+  const router = useRouter();
+
+  // Tanpa sesi (tanpa wallet dan bukan tamu) dashboard tidak punya isi: arahkan ke /login setelah cek izin wallet selesai.
+  useEffect(() => {
+    if (g.ready && !account && !guest) router.replace("/login");
+  }, [g.ready, account, guest, router]);
 
   return (
     <>

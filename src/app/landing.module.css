@@ -176,7 +176,7 @@
 
 .eyebrow {
   margin: 0;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -191,7 +191,7 @@
 
 .accent {
   margin: 4px 0 0;
-  font: 400 clamp(40px, 4.6vw, 62px)/1.05 var(--font-mono), monospace;
+  font: 700 clamp(30px, 3.4vw, 46px)/1.05 var(--font-mono), monospace;
   color: var(--green);
 }
 
@@ -239,7 +239,7 @@
 
 .cardStep {
   margin: 0;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   color: inherit;
   opacity: 0.85;
 }
@@ -344,7 +344,7 @@
 
 .atkId {
   margin: 0;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   opacity: 0.9;
 }
 
@@ -409,7 +409,7 @@
 
 .closingAccent {
   margin: 0;
-  font: 400 clamp(36px, 4.4vw, 56px)/1.05 var(--font-mono), monospace;
+  font: 700 clamp(28px, 3.2vw, 42px)/1.05 var(--font-mono), monospace;
   color: var(--lime-soft);
 }
 
@@ -426,7 +426,7 @@
   justify-content: space-between;
   gap: 8px 24px;
   margin-top: 40px;
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   color: var(--lime-soft);
   text-transform: uppercase;
 }

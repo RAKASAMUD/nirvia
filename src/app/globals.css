@@ -1,5 +1,8 @@
 /* Nirvia design tokens (ui-spec, 60-30-10 on a light background). Old names below are aliases for existing screens. */
 :root {
+  /* Semua font = Poppins (lihat layout.tsx). Nama lama dipertahankan sebagai alias. */
+  --font-mono: var(--font-sans);
+  --font-figures: var(--font-sans);
   --bg: #edeff0;
   --surface: #ffffff;
   --ink: #191b1c;
@@ -338,7 +341,7 @@ select {
   padding: 4px 12px;
   border: 2px solid currentColor;
   border-radius: 999px;
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -383,7 +386,7 @@ select {
   border-radius: 50%;
   background: var(--surface);
   color: var(--green);
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   cursor: pointer;
 }
 
@@ -398,7 +401,7 @@ select {
   border: 2px solid var(--green);
   border-radius: 14px;
   color: var(--ink);
-  font: 400 18px/1.35 var(--font-mono), monospace;
+  font: 500 14px/1.35 var(--font-mono), monospace;
 }
 
 .ui-tech {
@@ -416,7 +419,7 @@ select {
   min-height: 44px;
   list-style: none;
   cursor: pointer;
-  font: 400 18px/1.2 var(--font-mono), monospace;
+  font: 500 14px/1.2 var(--font-mono), monospace;
   color: var(--ink-dim);
 }
 
@@ -430,7 +433,7 @@ select {
 
 .ui-tech-body {
   padding: 12px 16px;
-  font: 400 18px/1.4 var(--font-mono), monospace;
+  font: 500 14px/1.4 var(--font-mono), monospace;
   color: var(--ink-dim);
   overflow-wrap: anywhere;
 }
@@ -484,7 +487,7 @@ select {
   background: #e0e3e5;
   color: var(--ink-faint);
   text-decoration: none;
-  font: 400 18px/1 var(--font-mono), monospace;
+  font: 500 14px/1 var(--font-mono), monospace;
   white-space: nowrap;
 }
 
@@ -559,4 +562,146 @@ select {
   .links {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* ===== Halaman app (login, buyer chat, merchant, order). Landing tidak memakai bagian ini. ===== */
+/* Latar datar #EDEFF0, tombol utama hijau, tanpa oranye. Semua di bawah .app-shell supaya landing tidak berubah. */
+.app-shell {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-shell .ui-btn-primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
+}
+
+.app-shell .ui-btn-primary .ui-btn-arrow {
+  background: var(--surface);
+  color: var(--green);
+}
+
+.app-shell .ui-chip-warn {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  height: 72px;
+  padding: 0 48px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.app-logo-text {
+  color: var(--ink);
+  font: 700 22px/1 var(--font-sans), sans-serif;
+}
+
+.app-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.app-tab {
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--ink-dim);
+  text-decoration: none;
+  font: 600 14px/1.4 var(--font-sans), sans-serif;
+  white-space: nowrap;
+}
+
+.app-tab[aria-current="page"] {
+  background: var(--green);
+  color: var(--surface);
+}
+
+.app-tab:focus-visible,
+.app-logo:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.app-wallet-slot {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.app-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  color: var(--green);
+  font: 500 14px/1.2 var(--font-mono), monospace;
+  white-space: nowrap;
+}
+
+.app-wallet-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+@media (max-width: 760px) {
+  .app-header {
+    grid-template-columns: auto 1fr auto;
+    height: auto;
+    min-height: 60px;
+    padding: 8px 16px;
+    gap: 8px;
+  }
+  .app-logo-text {
+    display: none;
+  }
+  .app-tabs {
+    justify-self: center;
+    gap: 2px;
+  }
+  .app-tab {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .app-wallet {
+    padding: 4px 10px;
+    font-size: 16px;
+  }
+}
+
+/* Label dan angka uang (Poppins) */
+.label-j {
+  font: 500 14px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.money {
+  font-family: var(--font-figures), sans-serif;
+  font-variant-numeric: tabular-nums;
 }
