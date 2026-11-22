@@ -1,4 +1,4 @@
-/* Order status (ui-spec: Order). Presentation only. */
+/* Order status, status-driven (Wonder: "Order Status ..."). Satu kalimat status, satu kartu aksi, linimasa ringkas. Presentasi saja. */
 
 .page {
   width: min(1240px, calc(100% - 32px));
@@ -16,14 +16,22 @@
 
 .intro {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .eyebrow {
   margin: 0;
-  font: 500 14px/1 var(--font-mono), monospace;
+  font: 500 13px/1 var(--font-mono), monospace;
   text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--ink-faint);
+}
+
+.amountRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
 }
 
 .amount {
@@ -31,18 +39,25 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font: 700 clamp(56px, 8vw, 104px)/1 var(--font-figures), sans-serif;
+  font: 700 clamp(56px, 7vw, 92px)/1 var(--font-figures), sans-serif;
   color: var(--ink);
 }
 
 .unit {
-  font: 600 clamp(24px, 3vw, 36px)/1 var(--font-figures), sans-serif;
+  font: 600 clamp(22px, 2.6vw, 32px)/1 var(--font-figures), sans-serif;
+  color: var(--ink-dim);
 }
 
-.accent {
+.line {
+  margin: 4px 0 0;
+  font: 700 clamp(22px, 2.6vw, 30px)/1.25 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.sub {
   margin: 0;
-  font: 700 clamp(28px, 3.2vw, 42px)/1.05 var(--font-mono), monospace;
-  color: var(--green);
+  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
 }
 
 .h1 {
@@ -60,7 +75,7 @@
 
 .card {
   display: grid;
-  gap: 16px;
+  gap: 18px;
   padding: 24px;
   border-radius: 22px;
   background: var(--surface);
@@ -72,6 +87,14 @@
   margin: 0;
   font: 700 22px/1.2 var(--font-sans), sans-serif;
   color: var(--ink);
+}
+
+.kicker {
+  margin: 0;
+  font: 600 13px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
 }
 
 .h3 {
@@ -87,6 +110,7 @@
 
 .field {
   width: 100%;
+  min-width: 0;
   padding: 12px 14px;
   border: 2px solid var(--green);
   border-radius: 14px;
@@ -102,13 +126,30 @@
 
 .mono {
   font-family: var(--font-mono), monospace;
-  font-size: 18px;
+  font-size: 16px;
   overflow-wrap: anywhere;
+}
+
+.find {
+  display: grid;
+  gap: 10px;
+}
+
+.findRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.findRow .field {
+  flex: 1 1 200px;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
@@ -121,16 +162,45 @@
 
 .noticeError {
   margin: 0;
-  font: 400 16px/1.5 var(--font-sans), sans-serif;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-faint);
+  border-radius: 12px;
+  font: 400 15px/1.5 var(--font-sans), sans-serif;
   color: var(--warn-text);
   overflow-wrap: anywhere;
 }
 
-.stateRow {
-  display: flex;
+/* Dua kolom di desktop: kartu aksi lebar, linimasa ringkas di kanan. */
+.grid {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
 }
 
-/* Linimasa 5 tahap */
+@media (min-width: 861px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+}
+
+.action {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+
+.progress {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  align-content: start;
+}
+
 .timeline {
   margin: 0;
   padding: 0;
@@ -139,139 +209,72 @@
   gap: 14px;
 }
 
-@media (min-width: 861px) {
-  .timeline {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 10px;
-  }
-}
-
 .stage {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 10px;
+  column-gap: 12px;
   row-gap: 2px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--line-soft);
-  background: #ffffffb8;
   color: var(--ink-faint);
 }
 
 .stageDone {
-  border-color: var(--green);
   color: var(--ink);
 }
 
 .stageDot {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 1.5px solid currentColor;
-  font: 700 14px/1 var(--font-sans), sans-serif;
+  border: 2px solid var(--green);
+  font: 700 12px/1 var(--font-sans), sans-serif;
+  color: var(--green);
   grid-row: span 2;
 }
 
 .stageDone .stageDot {
   background: var(--green);
-  border-color: var(--green);
   color: #fff;
 }
 
 .stageTitle {
-  font: 600 16px/1.2 var(--font-sans), sans-serif;
+  font: 600 15px/1.2 var(--font-sans), sans-serif;
 }
 
 .stageDetail {
   grid-column: 2;
   font: 500 13px/1.3 var(--font-mono), monospace;
+  color: var(--ink-dim);
   overflow-wrap: anywhere;
 }
 
-/* Dua kolom: sengketa dan putusan */
-.columns {
-  display: grid;
-  gap: 16px;
-}
-
-@media (min-width: 861px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
+/* Panel sengketa dan retur, dipakai di dalam kartu aksi. */
 .dispute {
   display: grid;
-  gap: 14px;
-  padding: 22px;
-  border-radius: 20px;
-  border: 2px solid var(--green);
-  background: var(--surface);
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg);
   align-content: start;
 }
 
 .clause {
   display: grid;
   gap: 4px;
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
   border: 1px solid var(--line-soft);
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  background: var(--surface);
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
   color: var(--ink-dim);
 }
 
 .clause strong {
-  font: 600 18px/1.2 var(--font-sans), sans-serif;
+  font: 600 16px/1.2 var(--font-sans), sans-serif;
   color: var(--ink);
-}
-
-.verdictCard {
-  display: grid;
-  gap: 14px;
-  padding: 22px;
-  border-radius: 22px;
-  border: 3px solid #fff;
-  background: var(--lime);
-  align-content: start;
-}
-
-.verdictHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.verdictTitle {
-  margin: 0;
-  font: 700 clamp(30px, 3.4vw, 44px)/1.05 var(--font-sans), sans-serif;
-  color: var(--green-deep);
-}
-
-.verdictBody {
-  margin: 0;
-  font: 400 16px/1.5 var(--font-sans), sans-serif;
-  color: var(--ink);
-}
-
-.outcome {
-  display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 2px solid var(--green);
-  background: #ffffffb3;
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
-  color: var(--ink);
-}
-
-.outcome strong {
-  font: 600 17px/1.3 var(--font-sans), sans-serif;
-  color: var(--green);
 }
 
 .txBox {
@@ -284,6 +287,49 @@
 
 .txHash {
   margin: 0;
+}
+
+/* Rincian, aturan, dan daftar lapisan dibuka hanya kalau diminta. */
+.rules,
+.other {
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+
+.rules summary,
+.other summary {
+  cursor: pointer;
+  font: 600 15px/1.3 var(--font-sans), sans-serif;
+  color: var(--green);
+}
+
+.rules[open],
+.other[open] {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 20px;
+}
+
+.rules[open] summary,
+.other[open] summary {
+  margin-bottom: 0;
+}
+
+.outcome {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.outcome strong {
+  font: 600 16px/1.3 var(--font-sans), sans-serif;
+  color: var(--ink);
 }
 
 .fields {
@@ -329,14 +375,19 @@
   display: grid;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--line-soft);
-  background: #ffffffb8;
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
   color: var(--ink-dim);
 }
 
 .layer strong {
-  font: 600 17px/1.3 var(--font-sans), sans-serif;
+  font: 600 16px/1.3 var(--font-sans), sans-serif;
   color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .card {
+    padding: 18px;
+  }
 }

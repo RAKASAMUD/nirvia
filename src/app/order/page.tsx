@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { createPublicClient, http, type Hex } from "viem";
 import { readVerdict } from "@/lib/chain/dispute";
@@ -11,6 +11,7 @@ import { qorechainTestnet } from "@/lib/chain/testnet";
 import { connectWallet, sendViaWallet } from "@/lib/chain/wallet";
 import { txOutcome, fmtFusd, fmtFusdNumber, type TxState } from "@/lib/chain/txstatus";
 import { courtAbi, escrowAbi, OUTCOME_LABEL, STATE_LABEL, type OrderView } from "@/lib/chain/order-abi";
+import { RULES } from "@/lib/agent/facts";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
 import { FloatingHeader } from "@/components/ui/FloatingHeader";
@@ -69,8 +70,47 @@ async function readOrder(id: string): Promise<{ error?: string; loaded?: Loaded 
   }
 }
 
+// Jam yang berjalan tiap detik untuk hitung mundur. Dibaca di klien saja (halaman ini belum punya order saat SSR).
+function useNow(): bigint {
+  const [now, setNow] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
+  useEffect(() => {
+    const t = setInterval(() => setNow(BigInt(Math.floor(Date.now() / 1000))), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+function fmtLeft(sec: number): string {
+  const m = Math.floor(sec / 60);
+  return `${m}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+// Satu kalimat status dan satu baris pendukung, dipilih dari keadaan order saat ini.
+function headline(o: OrderView, disputed: boolean, now: bigint): { line: ReactNode; sub: ReactNode } {
+  if (o.state === 3) return { line: "Paid to the merchant.", sub: "The funds were released after the dispute window closed." };
+  if (o.state === 4) return { line: "Returned to the buyer.", sub: "The return was completed. The funds went back to you." };
+  if (disputed) return { line: "A dispute was opened.", sub: "The court decides in the same transaction, from the signed messages." };
+  if (o.shippedAt === 0n) {
+    if (now <= o.shipBy) {
+      return {
+        line: <>The merchant has until <LocalTime unix={Number(o.shipBy)} /> to ship.</>,
+        sub: "Your money stays in escrow until the item is shipped.",
+      };
+    }
+    return {
+      line: "The ship-by time passed with no ship claim.",
+      sub: "You can ask for a refund. Opening a dispute needs a 5 fUSD deposit, which comes back to you if you win.",
+    };
+  }
+  if (o.shippedAt > o.shipBy) return { line: "Shipped late.", sub: "You can open a dispute. The contract refunds you and fines the merchant." };
+  const left = Number(o.shippedAt + BigInt(RULES.disputeWindowSec) - now);
+  if (left > 0) return { line: "Shipped on time.", sub: `Funds release to the merchant in ${fmtLeft(left)}.` };
+  return { line: "Shipped on time.", sub: "The dispute window has closed. The funds can be released to the merchant." };
+}
+
 function OrderPageInner() {
   const search = useSearchParams();
+  const now = useNow();
   const [input, setInput] = useState(search.get("id") ?? "");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +154,11 @@ function OrderPageInner() {
   const o = loaded?.order;
   const stateIdx = o?.state ?? 0;
   const shipped = o ? o.shippedAt > 0n : false;
+  const late = shipped && o !== undefined && o.shippedAt > o.shipBy;
+  const pastShipBy = o !== undefined && now > o.shipBy;
+  const releaseOpen = o !== undefined && shipped && now >= o.shippedAt + BigInt(RULES.disputeWindowSec);
 
-  // Tahap nyata dari chain. Tidak ada tahap yang diisi tebakan.
+  // Tahap nyata dari chain. Hanya tahap yang sudah terjadi plus satu tahap berikutnya yang ditampilkan.
   const stages: { title: string; detail: string; done: boolean; icon: string }[] = o
     ? [
         { title: "Mandate signed", detail: "Buyer · ML-DSA-87", done: true, icon: "✓" },
@@ -130,6 +173,88 @@ function OrderPageInner() {
         },
       ]
     : [];
+  const nextOpen = stages.findIndex((st) => !st.done);
+  const visibleStages = stages.filter((st, i) => st.done || i === nextOpen);
+
+  // Satu kartu aksi per keadaan. Sengketa hanya ditawarkan saat sudah masuk akal (ship-by lewat atau klaim terlambat).
+  let action: ReactNode = null;
+  if (o && loaded) {
+    const releaseButton =
+      stateIdx === 2 && o.returnStatus !== 1 ? (
+        <div className={s.actions}>
+          <Button onClick={onRelease} disabled={busy || !releaseOpen} title="Pays the escrowed total to the merchant. Allowed after the dispute window closes.">
+            Release to merchant
+          </Button>
+          {!releaseOpen && <p className={s.notice}>Available after the dispute window ends.</p>}
+        </div>
+      ) : null;
+
+    if (loaded.verdict) {
+      action = (
+        <>
+          <h3 className={s.h3}>Decided by the contract</h3>
+          <p className={s.notice} data-testid="verdict">Court verdict: {OUTCOME_LABEL[loaded.verdict.outcome] ?? "unknown"}. Fine: {fmtFusd(loaded.verdict.fine)}.</p>
+        </>
+      );
+    } else if (loaded.disputed) {
+      action = (
+        <>
+          <h3 className={s.h3}>Dispute recorded</h3>
+          <p className={s.notice}>The verdict has not been read from chain yet.</p>
+        </>
+      );
+    } else if (stateIdx === 3) {
+      action = (
+        <>
+          <h3 className={s.h3}>Paid to the merchant</h3>
+          <p className={s.notice}>The funds were released after the dispute window closed. Nothing else to do here.</p>
+        </>
+      );
+    } else if (stateIdx === 4) {
+      action = <ReturnPanel orderId={BigInt(input)} order={o} returnWindow={loaded.returnWindow} onDone={() => load(input)} />;
+    } else if (!shipped && !pastShipBy) {
+      action = (
+        <>
+          <h3 className={s.h3}>Nothing to do yet</h3>
+          <p className={s.notice}>You can ask for a refund after <LocalTime unix={Number(o.shipBy)} /> if there is still no ship claim.</p>
+        </>
+      );
+    } else if (!shipped) {
+      action = <DisputePanel orderId={BigInt(input)} order={o} disputed={loaded.disputed} onDone={() => load(input)} />;
+    } else if (!late) {
+      action = (
+        <>
+          <h3 className={s.h3}>Shipped on time</h3>
+          <p className={s.notice}>
+            A dispute would be rejected here. A dispute only covers items that were not shipped or shipped late, and the 5 fUSD deposit would go to the merchant.
+          </p>
+          <ReturnPanel orderId={BigInt(input)} order={o} returnWindow={loaded.returnWindow} onDone={() => load(input)} />
+          {releaseButton}
+        </>
+      );
+    } else {
+      action = (
+        <>
+          <DisputePanel orderId={BigInt(input)} order={o} disputed={loaded.disputed} onDone={() => load(input)} />
+          <ReturnPanel orderId={BigInt(input)} order={o} returnWindow={loaded.returnWindow} onDone={() => load(input)} />
+          {releaseButton}
+        </>
+      );
+    }
+  }
+
+  const h = o ? headline(o, loaded?.disputed ?? false, now) : null;
+
+  const findForm = (
+    <div className={s.find}>
+      <label className={s.label} htmlFor="oid">Order ID</label>
+      <div className={s.findRow}>
+        <input id="oid" aria-label="Order ID" className={`${s.field} ${s.mono}`} inputMode="numeric" value={input}
+          onChange={(e) => setInput(e.target.value.trim())} placeholder="e.g. 1" />
+        <Button onClick={() => load(input)} variant={o ? "secondary" : "primary"} arrow={!o}>View order</Button>
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -140,13 +265,19 @@ function OrderPageInner() {
           {o ? (
             <>
               <p className={s.eyebrow}>Order #{input}</p>
-              <p className={s.amount}>
-                <span>{fmtFusdNumber(o.total)}</span>
-                <span className={s.unit}>fUSD</span>
-              </p>
-              <p className={s.accent} data-testid="order-state">
-                {stateIdx === 1 || stateIdx === 2 ? "held in escrow." : stateIdx === 3 ? "paid to the merchant." : stateIdx === 4 ? "returned to the buyer." : (STATE_LABEL[stateIdx] ?? "unknown")}
-              </p>
+              <div className={s.amountRow}>
+                <p className={s.amount}>
+                  <span>{fmtFusdNumber(o.total)}</span>
+                  <span className={s.unit}>fUSD</span>
+                </p>
+                <Chip tone={stateIdx === 3 ? "ok" : stateIdx === 4 ? "warn" : "neutral"}>{STATE_LABEL[stateIdx] ?? "unknown"}</Chip>
+              </div>
+              {h && (
+                <>
+                  <p className={s.line} data-testid="order-state">{h.line}</p>
+                  <p className={s.sub}>{h.sub}</p>
+                </>
+              )}
             </>
           ) : (
             <>
@@ -157,73 +288,33 @@ function OrderPageInner() {
           )}
         </header>
 
-        <section className={s.card} aria-labelledby="look">
-          <h2 id="look" className={s.h2}>Find order</h2>
-          <label className={s.label} htmlFor="oid">Order ID</label>
-          <input id="oid" aria-label="Order ID" className={`${s.field} ${s.mono}`} inputMode="numeric" value={input}
-            onChange={(e) => setInput(e.target.value.trim())} placeholder="e.g. 1" />
-          <div className={s.actions}>
-            {/* Satu CTA oranye per layar: setelah order tampil, tombol ini turun jadi sekunder. */}
-            <Button onClick={() => load(input)} variant={o ? "secondary" : "primary"} arrow={!o}>View order</Button>
-          </div>
-          {error && <p role="alert" className={s.noticeError}>{error}</p>}
-        </section>
+        {error && <p role="alert" className={s.noticeError}>{error}</p>}
+
+        {!o && (
+          <section className={s.card} aria-labelledby="look">
+            <h2 id="look" className={s.h2}>Find order</h2>
+            {findForm}
+          </section>
+        )}
 
         {o && loaded && (
-          <section className={s.card} aria-labelledby="st" data-testid="order-card">
-            <h2 id="st" className={s.h2}>Timeline</h2>
-            <ol className={s.timeline}>
-              {stages.map((st) => (
-                <li key={st.title} className={`${s.stage} ${st.done ? s.stageDone : ""}`}>
-                  <span className={s.stageDot} aria-hidden="true">{st.icon}</span>
-                  <span className={s.stageTitle}>{st.title}</span>
-                  <span className={s.stageDetail}>{st.detail}</span>
-                </li>
-              ))}
-            </ol>
-            <div className={s.stateRow}>
-              <Chip tone={stateIdx === 3 ? "ok" : stateIdx === 4 ? "warn" : "neutral"}>{STATE_LABEL[stateIdx] ?? "unknown"}</Chip>
+          <section className={s.card} data-testid="order-card">
+            <div className={s.grid}>
+              <div className={s.action}>{action}</div>
+
+              <aside className={s.progress} aria-label="Progress">
+                <h2 className={s.kicker}>Progress</h2>
+                <ol className={s.timeline}>
+                  {visibleStages.map((st) => (
+                    <li key={st.title} className={`${s.stage} ${st.done ? s.stageDone : ""}`}>
+                      <span className={s.stageDot} aria-hidden="true">{st.done ? st.icon : "·"}</span>
+                      <span className={s.stageTitle}>{st.title}</span>
+                      <span className={s.stageDetail}>{st.detail}</span>
+                    </li>
+                  ))}
+                </ol>
+              </aside>
             </div>
-
-            <div className={s.columns}>
-              <DisputePanel orderId={BigInt(input)} order={o} disputed={loaded.disputed} onDone={() => load(input)} />
-
-              <div className={s.verdictCard}>
-                <div className={s.verdictHead}>
-                  <h3 className={s.verdictTitle}>Decided by rules.</h3>
-                  <Chip tone="neutral">No AI in this path</Chip>
-                </div>
-                <p className={s.verdictBody}>The contract checks the signed mandate, the cart, and the ship claim. Same inputs, same result.</p>
-                <div className={s.outcome}>
-                  <span>If shipped on time</span>
-                  <strong>Dispute rejected: buyer deposit goes to the merchant</strong>
-                </div>
-                <div className={s.outcome}>
-                  <span>If not shipped, or shipped late</span>
-                  <strong>Refund to you, merchant fined, deposit returned</strong>
-                </div>
-                {/* Sengketa diputus dalam tx yang sama (Court.openDispute), jadi tidak ada status "sengketa menunggu".
-                    Release hanya untuk state Shipped tanpa retur menunggu (ReturnPending); kontrak menolak
-                    (DisputeWindowOpen) sebelum jendela sengketa lewat. */}
-                {stateIdx === 2 && o.returnStatus !== 1 && (
-                  <div className={s.actions}>
-                    <Button onClick={onRelease} disabled={busy} title="Pays the escrowed total to the merchant. Allowed after the dispute window closes.">
-                      Release to merchant
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <ReturnPanel orderId={BigInt(input)} order={o} returnWindow={loaded.returnWindow} onDone={() => load(input)} />
-
-            {loaded.verdict ? (
-              <p className={s.notice} data-testid="verdict">Court verdict: {OUTCOME_LABEL[loaded.verdict.outcome] ?? "unknown"}. Fine: {fmtFusd(loaded.verdict.fine)}.</p>
-            ) : loaded.disputed ? (
-              <p className={s.notice}>Dispute recorded. The verdict has not been read from chain yet.</p>
-            ) : (
-              <p className={s.notice}>No dispute for this order.</p>
-            )}
 
             {tx && (
               <div data-testid="release-status" className={s.txBox}>
@@ -247,8 +338,25 @@ function OrderPageInner() {
           </section>
         )}
 
-        <section className={s.card} aria-labelledby="layers">
-          <h2 id="layers" className={s.h2}>Layer that rejects each scenario</h2>
+        {o && (
+          <details className={s.other}>
+            <summary>Look up another order</summary>
+            {findForm}
+          </details>
+        )}
+
+        <details className={s.rules}>
+          <summary>See the rules</summary>
+          <p className={s.notice}>Disputes are decided by contract code. No AI in the verdict. Same inputs always give the same result.</p>
+          <div className={s.outcome}>
+            <span>If shipped on time</span>
+            <strong>Dispute rejected: buyer deposit goes to the merchant</strong>
+          </div>
+          <div className={s.outcome}>
+            <span>If not shipped, or shipped late</span>
+            <strong>Refund to you, merchant fined, deposit returned</strong>
+          </div>
+          <h2 className={s.kicker}>Layer that rejects each scenario</h2>
           <p className={s.notice}>Each attack A1–A9 is rejected by the layer listed below. Tx evidence is in docs/evidence/attacks.md.</p>
           <ul className={s.layers}>
             {LAYERS.map(([name, layer, err]) => (
@@ -259,8 +367,9 @@ function OrderPageInner() {
               </li>
             ))}
           </ul>
-          <ButtonLink href="/" variant="ghost">Back to home</ButtonLink>
-        </section>
+        </details>
+
+        <ButtonLink href="/" variant="ghost">Back to home</ButtonLink>
       </main>
     </>
   );
