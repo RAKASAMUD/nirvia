@@ -1,28 +1,28 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { toHex, type Hex } from "viem";
+import { keccak256, toHex, type Hex } from "viem";
 import { generateBuyerKey, signMandate, type BuyerKey } from "@/lib/pq/sign";
 import { loadKey, saveKey, ROOT } from "@/lib/pq/keystore";
 import { buildMandate, encodeMandate, type Mandate } from "@/lib/mandate/encode";
 import type { MandateDraft } from "@/lib/mandate/schema";
-import { verifyMessage } from "@/lib/pq/verify";
+import { checkOffer, type Offer } from "@/lib/mandate/offer-check";
+import { QUICK_REPLIES } from "@/lib/agent/facts";
 import { MessageBadge } from "@/components/MessageBadge";
 import { BurnerPanel } from "@/components/BurnerPanel";
 import { BurnerApprove } from "@/components/BurnerApprove";
 import { HashValue } from "@/components/HashValue";
 import { LocalTime } from "@/components/LocalTime";
 import { OwlStatus } from "@/components/mascot/OwlStatus";
-import { FloatingHeader } from "@/components/ui/FloatingHeader";
+import { AppHeader, WalletPill } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
-import { Chip } from "@/components/ui/Chip";
 import { InfoPopup } from "@/components/ui/InfoPopup";
 import { TechnicalDetails } from "@/components/ui/TechnicalDetails";
 import { fmtFusd, fmtFusdNumber } from "@/lib/chain/txstatus";
 import { decodeCartLink, shortHex } from "@/lib/format";
-import s from "./mandate.module.css";
+import { StepBox } from "./StepBox";
+import s from "./chat.module.css";
 
 const ESCROW = process.env.NEXT_PUBLIC_ESCROW as Hex | undefined;
 const AGENT = process.env.NEXT_PUBLIC_AGENT_EVM as Hex | undefined;
@@ -30,90 +30,124 @@ const FUSD = process.env.NEXT_PUBLIC_FUSD as Hex | undefined;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 
 type Signed = { mandateMsg: Hex; mandateSig: Hex; buyerPk: Hex; sigBytes: number };
-type Offer = { cartMsg: Hex; cartSig: Hex; merchantPk: Hex };
+type Proposal = {
+  merchant: string; total: string; unitPrice: string; qty: number; attributesHash: string; shipBy: number;
+  reason: string; sku: string; title?: string; attributes?: Record<string, string>; merchantName?: string;
+};
+type Kind = "user" | "agent" | "note" | "key" | "draft" | "product" | "approve" | "cartreq" | "verified";
+type Item = { id: number; kind: Kind; text?: string; cta?: "key" };
+type ReqState = "idle" | "sending" | "waiting" | "received" | "error" | "timeout";
 
-const TABS = [
-  { key: "buyer", label: "Buyer", href: "/mandate" },
-  { key: "merchant", label: "Merchant", href: "/dashboard" },
-  { key: "orders", label: "Orders", href: "/order" },
-];
+const GREETING = "Hi, I’m your Nirvia agent. I can answer questions and draft a mandate. I can’t sign, pay, or decide disputes: you do that with the buttons.";
+const BUSY_TEXT = "The AI provider is busy or unavailable right now. The quick questions below still work, and nothing was changed.";
 
-// Satu langkah wizard. Selesai = ringkas dengan tombol Edit. Terkunci = tidak bisa diisi.
-function Step({
-  n,
-  title,
-  state,
-  summary,
-  children,
-  reaction,
-}: {
-  n: number;
-  title: string;
-  state: "done" | "now" | "locked";
-  summary?: string;
-  children?: React.ReactNode;
-  reaction?: React.ReactNode;
-}) {
-  if (state === "done") {
-    return (
-      <details className={s.done}>
-        <summary>
-          <span className={s.check} aria-hidden="true">✓</span>
-          <span className={s.stepTitle}>{title}</span>
-          {summary && <span className={s.stepSummary}>{summary}</span>}
-          {reaction}
-          <span className={s.edit}>Edit</span>
-        </summary>
-        <div className={s.doneBody}>{children}</div>
-      </details>
-    );
-  }
-  if (state === "locked") {
-    return (
-      <div className={s.locked} aria-disabled="true">
-        <span className={s.stepNum}>{n}</span>
-        <span className={s.stepTitle}>{title}</span>
-        <span className={s.lockNote}>{summary}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <rect x="5" y="11" width="14" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-      </div>
-    );
-  }
-  return (
-    <section className={s.now} aria-labelledby={`step-${n}`}>
-      <header className={s.nowHead}>
-        <Chip tone="dark">NOW · {n}</Chip>
-        <h2 id={`step-${n}`} className={s.nowTitle}>{title}</h2>
-      </header>
-      {children}
-    </section>
-  );
+// Pertanyaan atau permintaan belanja? Aturan tetap (tanpa LLM): tanda tanya atau kata tanya di depan = pertanyaan.
+function looksLikeQuestion(t: string): boolean {
+  return /\?\s*$/.test(t) || /^(what|how|why|can|could|does|do|is|are|will|who|when|where|which|should|apa|bagaimana|kenapa|bisa|apakah|berapa)\b/i.test(t.trim());
 }
 
 function MandatePageInner() {
   const search = useSearchParams();
+  const [items, setItems] = useState<Item[]>([
+    { id: 0, kind: "agent", text: GREETING },
+    { id: 1, kind: "key" },
+  ]);
+  const nextId = useRef(2);
+  const endRef = useRef<HTMLDivElement>(null);
   const [key, setKey] = useState<BuyerKey | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState<null | "parse" | "chat">(null);
+  const [redo, setRedo] = useState(false);
   const [buyer, setBuyer] = useState("");
-  const [draft, setDraft] = useState<DraftView | null>(null);
-  const [translating, setTranslating] = useState(false);
+  const [draft, setDraft] = useState<MandateDraft | null>(null);
   const [mandate, setMandate] = useState<Mandate | null>(null);
   const [signed, setSigned] = useState<Signed | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [signError, setSignError] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [pickState, setPickState] = useState<"idle" | "loading" | "error">("idle");
+  const [approved, setApproved] = useState(false);
+  const [reqId, setReqId] = useState<string | null>(null);
+  const [reqState, setReqState] = useState<ReqState>("idle");
+  const [offerRaw, setOfferRaw] = useState<Offer | null>(null);
   const [offerText, setOfferText] = useState("");
   const [linkInput, setLinkInput] = useState("");
-  const [offerVerified, setOfferVerified] = useState<boolean | null>(null);
-  const [offer, setOffer] = useState<Offer | null>(null);
   const [relayMsg, setRelayMsg] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const shownVerified = useRef(false);
 
+  const add = (kind: Kind, t?: string, cta?: "key") => setItems((l) => [...l, { id: nextId.current++, kind, text: t, cta }]);
+  const drop = (...kinds: Kind[]) => setItems((l) => l.filter((i) => !kinds.includes(i.kind)));
+
+  // Jaga posisi: pesan baru selalu terlihat. Gerak halus hanya bila pengguna tidak meminta reduced motion.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }, [items.length]);
+
+  // Keranjang dari tautan (?cart=) tetap diterima. Dicek ulang setelah mandat ditandatangani.
   useEffect(() => {
     const c = search.get("cart");
     if (c) applyOffer(decodeCartLink(c) ? JSON.stringify(decodeCartLink(c)) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const mandateView = useMemo(
+    () =>
+      signed && draft
+        ? { mandateMsg: signed.mandateMsg, allowlist: draft.merchantAllowlist, maxTotal: BigInt(draft.maxTotal), maxUnitPrice: BigInt(draft.maxUnitPrice), quantity: draft.quantity }
+        : null,
+    [signed, draft],
+  );
+  const check = useMemo(() => (offerRaw ? checkOffer(offerRaw, mandateView) : null), [offerRaw, mandateView]);
+  const problems = useMemo(() => {
+    if (!check) return [];
+    const p = [...check.problems];
+    if (proposal && check.attributesHash && check.attributesHash.toLowerCase() !== proposal.attributesHash.toLowerCase()) p.push("The cart attributes differ from the product you were shown.");
+    return p;
+  }, [check, proposal]);
+  const verified = check ? check.sigOk && problems.length === 0 : null;
+
+  // Kartu "Cart verified" muncul sekali, saat ada penawaran dan mandat sudah ditandatangani.
+  useEffect(() => {
+    if (offerRaw && signed && !shownVerified.current) {
+      shownVerified.current = true;
+      add("agent", "A cart came back from the merchant. I checked the signature and your limits in this browser. You decide whether to accept.");
+      add("verified");
+    }
+  }, [offerRaw, signed]);
+
+  // Polling antrean permintaan keranjang sampai merchant menandatangani. Hanya membaca data publik.
+  const applyRef = useRef<(t: string) => void>(() => undefined);
+  useEffect(() => {
+    if (reqState !== "waiting" || !reqId) return;
+    let n = 0;
+    const t = setInterval(async () => {
+      if (++n > 200) {
+        clearInterval(t);
+        setReqState("timeout");
+        return;
+      }
+      try {
+        const r = await fetch(`/api/cart-requests?id=${reqId}`);
+        if (!r.ok) return;
+        const b = await r.json();
+        if (b.request?.cart) {
+          clearInterval(t);
+          setReqState("received");
+          applyRef.current(JSON.stringify(b.request.cart));
+        }
+      } catch {
+        /* coba lagi pada putaran berikutnya */
+      }
+    }, 3000);
+    return () => clearInterval(t);
+  }, [reqState, reqId]);
 
   async function onMakeKey() {
     setKeyError(null);
@@ -122,78 +156,177 @@ function MandatePageInner() {
       const k = existing ?? generateBuyerKey();
       if (!existing) await saveKey(k, ROOT);
       setKey(k);
+      add("agent", "Key ready. Tell me what to buy, for example: a white t-shirt size M under 3 fUSD.");
     } catch {
       setKeyError("Key storage in this browser is unavailable (private mode or blocked site data).");
     }
   }
 
-  // Owl memeluk selama menunggu agen; selesai atau gagal, status ikut berubah.
-  async function onTranslate() {
-    setTranslating(true);
+  async function send(raw: string) {
+    const t = raw.trim();
+    if (!t || busy) return;
+    setText("");
+    add("user", t);
+    const question = looksLikeQuestion(t);
+    if (!key && !question) return add("agent", "Create the burner key first with the card above. Then describe what to buy.", "key");
+    if (key && (redo || (!draft && !question))) return doParse(t);
+    return doChat(t);
+  }
+
+  // Pesan belanja diproses /api/agent/parse. Hasilnya hanya draf; tidak ada tanda tangan di sini.
+  async function doParse(t: string) {
+    setBusy("parse");
     try {
-      await translate();
+      const res = await fetch("/api/agent/parse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        add(
+          "note",
+          body.error === "LLM_BUSY" ? "The AI provider is busy. Try again in a few minutes. No mandate was created."
+          : res.status === 503 ? "The agent is not available (LLM not configured). No mandate was created."
+          : `I could not make a mandate from that (${body.error ?? res.status}). Try naming the item, size, and the most you will pay.`,
+        );
+        return;
+      }
+      drop("draft", "product", "approve", "cartreq", "verified");
+      shownVerified.current = false;
+      setSigned(null);
+      setMandate(null);
+      setProposal(null);
+      setApproved(false);
+      setReqState("idle");
+      setReqId(null);
+      setRedo(false);
+      setDraft(body.draft as MandateDraft);
+      add("agent", "Here is the mandate I drafted. Check every value, then sign it yourself. I cannot sign or pay for you.");
+      add("draft");
     } finally {
-      setTranslating(false);
+      setBusy(null);
     }
   }
 
-  async function translate() {
-    setError(null);
-    setDraft(null);
-    setSigned(null);
-    const res = await fetch("/api/agent/parse", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: prompt }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(
-        body.error === "LLM_BUSY" ? "The AI provider is busy. Try again in a few minutes. No mandate was created."
-        : res.status === 503 ? "The agent is not available (LLM not configured). No mandate was created."
-        : `Failed: ${body.error ?? res.status}`,
-      );
-      return;
+  // Tanya jawab lewat /api/agent/chat. Jawabannya hanya teks. Tidak ada aksi yang bisa dipicu dari jawaban.
+  async function doChat(t: string) {
+    setBusy("chat");
+    try {
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t }) });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && typeof body.answer === "string") add("agent", body.answer);
+      else add("note", BUSY_TEXT);
+    } catch {
+      add("note", BUSY_TEXT);
+    } finally {
+      setBusy(null);
     }
-    setDraft(body.draft as MandateDraft);
+  }
+
+  // Tombol cepat: jawaban teks tetap, tanpa LLM dan tanpa jaringan.
+  function quick(id: string) {
+    const q = QUICK_REPLIES.find((x) => x.id === id);
+    if (!q) return;
+    add("user", q.label);
+    add("agent", q.answer);
+  }
+
+  function onRedo() {
+    setRedo(true);
+    add("agent", "Sure. Tell me what to change and I will draft it again. Nothing is signed.");
   }
 
   function onSign() {
-    setError(null);
-    if (!draft || !key) return setError("Create a key and translate the request first.");
-    if (!ESCROW || !AGENT) return setError("Escrow or agent address is not configured.");
-    if (!ADDR.test(buyer)) return setError("Enter the buyer wallet address (0x + 40 hex).");
+    setSignError(null);
+    if (!draft || !key) return setSignError("Create a key and describe a purchase first.");
+    if (!ESCROW || !AGENT) return setSignError("Escrow or agent address is not configured.");
+    if (!ADDR.test(buyer)) return setSignError("Enter the buyer wallet address (0x + 40 hex).");
     const m = buildMandate(draft, { escrow: ESCROW, buyer: buyer as Hex, agent: AGENT, buyerPk: key.publicKey });
     const bytes = encodeMandate(m);
     const sig = signMandate(key.secretKey, hexToBytes(bytes));
     setMandate(m);
     setSigned({ mandateMsg: bytes, mandateSig: toHex(sig), buyerPk: toHex(key.publicKey), sigBytes: sig.length });
+    add("agent", "Mandate signed in your browser. Now I will look for a matching product in the catalog.");
+    add("product");
+    void pick(draft);
+  }
+
+  // /api/agent/select: usulan produk dari katalog. Hanya usulan; harga dan atribut dicek ulang di server dan di sini.
+  async function pick(d: MandateDraft) {
+    setPickState("loading");
+    try {
+      const res = await fetch("/api/agent/select", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mandate: d }) });
+      const body = await res.json().catch(() => ({}));
+      const p = body.proposal as Proposal | undefined;
+      if (!res.ok || !p) {
+        setPickState("error");
+        add(
+          "note",
+          body.error === "NO_MATCHING_ITEM" ? "No catalog item matches your attributes. Ask to redo the mandate with different values."
+          : body.error === "EXCEEDS_MANDATE" ? "The best match costs more than your cap. Nothing was changed."
+          : res.status === 503 ? BUSY_TEXT
+          : "I could not pick a product. You can try again.",
+        );
+        return;
+      }
+      // Penerima hanya dari allowlist yang kamu tandatangani, bukan dari jawaban agent.
+      if (!d.merchantAllowlist.some((a) => a.toLowerCase() === p.merchant.toLowerCase())) {
+        setPickState("error");
+        add("note", "The product came from a merchant that is not in your mandate, so I ignored it.");
+        return;
+      }
+      setProposal(p);
+      setPickState("idle");
+      add("agent", "Found one. Next, approve the cap to escrow from your burner wallet, then ask the merchant to sign a cart.");
+      add("approve");
+      add("cartreq");
+    } catch {
+      setPickState("error");
+      add("note", "I could not reach the catalog. You can try again.");
+    }
+  }
+
+  // Permintaan keranjang ke merchant. Hanya data publik yang dikirim ke antrean server.
+  async function requestCart() {
+    if (!proposal || !signed) return;
+    setReqState("sending");
+    try {
+      const res = await fetch("/api/cart-requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          merchant: proposal.merchant, intentHash: keccak256(signed.mandateMsg), sku: proposal.sku, title: proposal.title,
+          qty: proposal.qty, total: proposal.total, unitPrice: proposal.unitPrice, attributes: proposal.attributes ?? {}, shipBy: proposal.shipBy,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || typeof body.id !== "string") return setReqState("error");
+      setReqId(body.id);
+      setReqState("waiting");
+      add("agent", "Request sent. The merchant signs the cart in their own dashboard, and it shows up here when they do.");
+    } catch {
+      setReqState("error");
+    }
   }
 
   // Penawaran dicek di browser. Tidak terverifikasi = tombol terima nonaktif. Keranjang palsu tetap ditolak kontrak.
-  function applyOffer(text: string) {
-    setOfferText(text);
+  function applyOffer(t: string) {
+    setOfferText(t);
     setRelayMsg(null);
     try {
-      const o = JSON.parse(text) as Offer;
-      const ok = verifyMessage(o.merchantPk, o.cartSig, o.cartMsg);
-      setOfferVerified(ok);
-      setOffer(ok ? { cartMsg: o.cartMsg, cartSig: o.cartSig, merchantPk: o.merchantPk } : null);
+      const o = JSON.parse(t) as Offer;
+      setOfferRaw(o && typeof o.cartMsg === "string" && typeof o.cartSig === "string" && typeof o.merchantPk === "string" ? o : null);
     } catch {
-      setOfferVerified(null);
-      setOffer(null);
+      setOfferRaw(null);
     }
   }
+  applyRef.current = applyOffer;
 
   // Terima tautan atau kode keranjang (dengan atau tanpa URL lengkap).
   function onLinkPaste(raw: string) {
     setLinkInput(raw);
     let code = raw.trim();
     try {
-      const u = new URL(code);
-      code = u.searchParams.get("cart") ?? code;
+      code = new URL(code).searchParams.get("cart") ?? code;
     } catch {
-      // bukan URL: pakai teks apa adanya
+      /* bukan URL: pakai teks apa adanya */
     }
     const obj = code ? decodeCartLink(code) : null;
     if (obj) applyOffer(JSON.stringify(obj));
@@ -202,193 +335,261 @@ function MandatePageInner() {
 
   // Jumlah dan penerima tidak diambil dari klien. Kirim hanya pesan bertanda tangan.
   async function onAccept() {
-    if (!signed || !offer) return;
+    if (!signed || !offerRaw || !verified) return;
     setRelayMsg("Sending to relay…");
     const res = await fetch("/api/relay/open-order", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mandateMsg: signed.mandateMsg, mandateSig: signed.mandateSig, buyerPk: signed.buyerPk, cartMsg: offer.cartMsg, cartSig: offer.cartSig }),
+      body: JSON.stringify({ mandateMsg: signed.mandateMsg, mandateSig: signed.mandateSig, buyerPk: signed.buyerPk, cartMsg: offerRaw.cartMsg, cartSig: offerRaw.cartSig }),
     });
     const body = await res.json().catch(() => ({}));
     setRelayMsg(`${body.status ?? body.error ?? res.status}${body.reason ? " · " + body.reason : ""}`);
+    if (res.ok && body.status === "ok") setAccepted(true);
   }
 
-  // Tampilan wizard: hanya susunan, semua aksi di atas tidak berubah.
-  const stepKey = key ? "done" : "now";
-  const stepDraft = !key ? "locked" : draft ? "done" : "now";
-  const stepSign = !draft ? "locked" : signed ? "done" : "now";
-  const stepApprove = !signed ? "locked" : "now";
-  const stepAccept = !signed ? "locked" : "now";
-  const current = !key ? 1 : !draft ? 2 : !signed ? 3 : 4;
+  const current = !key ? 1 : !draft ? 2 : !signed ? 3 : !approved ? 4 : 5;
   const attrs = draft ? Object.entries(draft.requiredAttributes).map(([k, v]) => `${k}=${v}`).join(", ") : "";
+  const placeholder = !key ? "Ask the agent anything…" : !draft || redo ? "Describe what to buy, or ask a question…" : "Ask the agent anything…";
 
-  return (
-    <>
-      <FloatingHeader
-        active="buyer"
-        tabs={TABS}
-        wallet={<span className={s.walletPill}>{buyer && ADDR.test(buyer) ? shortHex(buyer) : "No burner yet"}</span>}
-      />
-
-      <main className={s.page}>
-        <header className={s.intro}>
-          <p className={s.eyebrow}>Buyer · step {current} of 5</p>
-          <h1 className={s.h1}>Set the limits.</h1>
-          <p className={s.accent}>Then let the agent shop.</p>
-        </header>
-
-        <div className={s.layout}>
-          <div className={s.steps}>
-            <Step n={1} title="Burner key" state={stepKey} summary="Key ready · stored in this browser">
-              <p className={s.hint}>The key is created in this browser. Nothing is sent to the server except signed messages.</p>
-              <div className={s.actions}>
-                <Button onClick={onMakeKey}>Create key</Button>
-              </div>
-              {key && <p data-testid="key-status" className={s.notice}>Key saved in this browser.</p>}
-              {keyError && <p className={s.noticeError}>{keyError}</p>}
-              <p className={s.noticeWarn}>
-                MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. The key is never sent to the server.
-              </p>
-            </Step>
-
-            <Step n={2} title="Instruction" state={stepDraft} summary={prompt ? `“${prompt.slice(0, 60)}”` : "Describe the purchase"}>
-              <label className={s.label} htmlFor="prompt">Shopping request</label>
-              <textarea id="prompt" aria-label="Shopping request" className={s.field} rows={3}
-                value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-              <div className={s.actions}>
-                <Button onClick={onTranslate} disabled={!key}>Translate</Button>
-                {translating && <OwlStatus state="waiting" size={40} />}
-              </div>
-            </Step>
-
-            <Step n={3} title="Check what the agent drafted" state={stepSign} summary="Signed in your browser with ML-DSA-87"
-              reaction={signed ? <OwlStatus state="ok" size={32} /> : undefined}>
-              {draft && (
-                <>
-                  <div className={s.draftRow}>
-                    <OwlStatus size={40} className={s.draftAvatar} />
-                    <p data-testid="draft" className={s.sentence}>
-                      Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
-                      <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))}</span> only from{" "}
-                      <span className={s.val}>{draft.merchantAllowlist.map((a) => shortHex(a)).join(", ")}</span>, must be{" "}
-                      <span className={s.val}>{attrs || "any"}</span>, ship by{" "}
-                      <span className={s.val}><LocalTime unix={draft.deliverBy} /></span>. Offer valid until{" "}
-                      <span className={s.val}><LocalTime unix={draft.expiry} /></span>.
-                    </p>
-                  </div>
-
-                  <label className={s.label} htmlFor="buyer">Buyer wallet address</label>
-                  <input id="buyer" aria-label="Buyer wallet address" className={`${s.field} ${s.mono}`}
-                    value={buyer} onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x..." />
-                  <BurnerPanel token={FUSD} onBuyer={(a) => setBuyer(a)} />
-
-                  <div className={s.signRow}>
-                    <span className={s.signed}>
-                      {signed ? "Signed in your browser with ML-DSA-87" : "Nothing is signed yet"}
-                      <InfoPopup label="What is ML-DSA-87?">
-                        <strong className={s.popTitle}>What is ML-DSA-87?</strong>
-                        A post-quantum signature. Your key never leaves this browser.
-                      </InfoPopup>
-                    </span>
-                    <div className={s.actions}>
-                      <Button variant="ghost" onClick={onTranslate}>Ask agent to redo</Button>
-                      <Button onClick={onSign} arrow>Sign mandate</Button>
-                    </div>
-                  </div>
-
-                  {signed && (
-                    <div data-testid="signature-status" className={s.signedBox}>
-                      <p className={s.notice}>Signed (ML-DSA-87, {signed.sigBytes} bytes).</p>
-                      <p><HashValue value={signed.mandateMsg} label="mandateMsg" /></p>
-                    </div>
-                  )}
-
-                  <TechnicalDetails>
-                    <dl className={s.fields}>
-                      <dt>Total cap</dt><dd>{fmtFusd(BigInt(draft.maxTotal))}</dd>
-                      <dt>Max unit price</dt><dd>{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
-                      <dt>Quantity</dt><dd>{draft.quantity}</dd>
-                      <dt>Allowed merchants</dt><dd>{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
-                      <dt>Required attributes</dt><dd>{attrs || "-"}</dd>
-                      <dt>Ship by</dt><dd><LocalTime unix={draft.deliverBy} /></dd>
-                      <dt>Expires</dt><dd><LocalTime unix={draft.expiry} /></dd>
-                      <dt>Nonce</dt><dd><HashValue value={draft.nonce} /></dd>
-                    </dl>
-                  </TechnicalDetails>
-                </>
-              )}
-            </Step>
-
-            <Step n={4} title="Approve escrow" state={stepApprove} summary="Opens after you sign">
-              <p className={s.hint}>
-                Approve the fUSD cap to escrow from the burner wallet. Its EVM address must be the buyer in your signed mandate, and the EVM window must be open.
-              </p>
-              {mandate && FUSD && ESCROW && (
-                <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} />
-              )}
-            </Step>
-
-            <Step n={5} title="Accept merchant offer" state={stepAccept} summary="Opens after approval">
-              <label className={s.label} htmlFor="link">Cart link or code</label>
-              <input id="link" aria-label="Cart link or code" className={`${s.field} ${s.mono}`} value={linkInput}
-                onChange={(e) => onLinkPaste(e.target.value)} placeholder="Paste the link from the merchant" />
-              <MessageBadge verified={offerVerified} />
-              <TechnicalDetails>
-                <label className={s.label} htmlFor="offer">Merchant offer JSON</label>
-                <textarea id="offer" aria-label="Merchant offer JSON" className={`${s.field} ${s.mono}`} rows={4}
-                  value={offerText} onChange={(e) => applyOffer(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
-              </TechnicalDetails>
-              <div className={s.actions}>
-                <Button onClick={onAccept} disabled={!offer || !signed} arrow>Accept offer</Button>
-              </div>
-              {relayMsg && <p role="status" className={`${s.notice} ${s.mono}`}>{relayMsg}</p>}
-            </Step>
+  function renderCard(kind: Kind) {
+    if (kind === "key")
+      return (
+        <div className={s.card}>
+          <span className={s.eyebrow}>BURNER KEY</span>
+          <p className={s.cardText}>The key is created in this browser. Nothing is sent to the server except signed messages.</p>
+          <div className={s.actions}>
+            <Button onClick={onMakeKey} disabled={!!key}>{key ? "Key ready" : "Create key"}</Button>
           </div>
-
-          <aside className={s.aside} aria-label="Spending limit">
-            <div className={s.spend}>
-              <p className={s.spendLabel}>Most the agent can spend</p>
-              <p className={s.spendNum}>
-                <span>{draft ? fmtFusdNumber(BigInt(draft.maxTotal)) : "0.00"}</span>
-                <span className={s.spendUnit}>fUSD</span>
-              </p>
-              <p className={s.spendCaption}>0.00 spent · funds stay in your wallet until you accept</p>
-            </div>
-
-            <details className={s.limits}>
-              <summary>
-                <span>What the agent can&apos;t do</span>
-                <span className={s.limitsMeta}>4 hard limits · tap to see</span>
-              </summary>
-              <ul className={s.limitList}>
-                <li>Cannot pay more than the signed total cap (escrow, A1).</li>
-                <li>Cannot change the price or attributes of a signed cart (escrow, A3).</li>
-                <li>Cannot reuse an old cart or nonce (escrow, A4).</li>
-                <li>Cannot choose the recipient: escrow pays only the merchant in the signed cart.</li>
-              </ul>
-            </details>
-
-            <div className={s.warn}>
-              <Chip tone="warn">Testnet burner wallet only</Chip>
-            </div>
-          </aside>
+          {key && <p data-testid="key-status" className={s.note}>Key saved in this browser.</p>}
+          {keyError && <p className={s.error} role="alert">{keyError}</p>}
+          <p className={s.note}>MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. It is never sent to the server.</p>
         </div>
+      );
 
-        <div className={s.foot}>
-          {error && (
-            <div className={s.errorRow}>
-              <OwlStatus state="fail" size={32} />
-              <p role="alert" className={s.noticeError}>{error}</p>
+    if (kind === "draft" && draft)
+      return (
+        <div className={`${s.card} ${s.cardStrong}`}>
+          <span className={s.eyebrow}>MANDATE DRAFT</span>
+          <p data-testid="draft" className={s.sentence}>
+            Buy <span className={s.val}>{draft.quantity} item{draft.quantity === 1 ? "" : "s"}</span> for at most{" "}
+            <span className={s.val}>{fmtFusd(BigInt(draft.maxTotal))}</span> only from{" "}
+            <span className={s.val}>{draft.merchantAllowlist.map((a) => shortHex(a)).join(", ")}</span>, must be{" "}
+            <span className={s.val}>{attrs || "any"}</span>, ship by{" "}
+            <span className={s.val}><LocalTime unix={draft.deliverBy} /></span>. Offer valid until{" "}
+            <span className={s.val}><LocalTime unix={draft.expiry} /></span>.
+          </p>
+
+          <label className={s.label} htmlFor="buyer">Buyer wallet address</label>
+          <input id="buyer" aria-label="Buyer wallet address" className={`${s.field} ${s.mono}`} value={buyer} disabled={!!signed}
+            onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x…" />
+          <BurnerPanel token={FUSD} onBuyer={(a) => setBuyer(a)} />
+
+          {!signed && (
+            <div className={s.actions}>
+              <Button onClick={onSign} arrow>Sign mandate</Button>
+              <Button variant="ghost" onClick={onRedo}>Ask to redo</Button>
+              <span className={s.note}>
+                Signed in your browser with ML-DSA-87
+                <InfoPopup label="What is ML-DSA-87?">
+                  <strong className={s.popTitle}>What is ML-DSA-87?</strong>
+                  A post-quantum signature. Your key never leaves this browser.
+                </InfoPopup>
+              </span>
             </div>
           )}
-          <Link className={s.back} href="/">Back to home</Link>
+          {signError && <p className={s.error} role="alert">{signError}</p>}
+          {signed && (
+            <div data-testid="signature-status" className={s.signedBox}>
+              <OwlStatus state="ok" size={32} />
+              <div>
+                <p className={s.cardText}>Signed (ML-DSA-87, {signed.sigBytes} bytes).</p>
+                <p className={s.note}><HashValue value={signed.mandateMsg} label="mandateMsg" /></p>
+              </div>
+            </div>
+          )}
+
+          <TechnicalDetails>
+            <dl className={s.fields}>
+              <dt>Total cap</dt><dd>{fmtFusd(BigInt(draft.maxTotal))}</dd>
+              <dt>Max unit price</dt><dd>{fmtFusd(BigInt(draft.maxUnitPrice))}</dd>
+              <dt>Quantity</dt><dd>{draft.quantity}</dd>
+              <dt>Allowed merchants</dt><dd>{draft.merchantAllowlist.map((a) => <HashValue key={a} value={a} />)}</dd>
+              <dt>Required attributes</dt><dd>{attrs || "-"}</dd>
+              <dt>Ship by</dt><dd><LocalTime unix={draft.deliverBy} /></dd>
+              <dt>Expires</dt><dd><LocalTime unix={draft.expiry} /></dd>
+              <dt>Nonce</dt><dd><HashValue value={draft.nonce} /></dd>
+            </dl>
+          </TechnicalDetails>
         </div>
+      );
+
+    if (kind === "product")
+      return (
+        <div className={s.card} data-testid="product-card">
+          <span className={s.eyebrow}>MATCHING PRODUCT</span>
+          {pickState === "loading" && <p role="status" className={s.cardText}>Looking through the catalog…</p>}
+          {proposal && (
+            <>
+              <p className={s.productTitle}>{proposal.title ?? proposal.sku}</p>
+              <p className={s.cardText}>
+                {proposal.merchantName ?? "Merchant"} · <span className={s.mono}>{shortHex(proposal.merchant)}</span>
+              </p>
+              <p className={`${s.money} ${s.price}`}>
+                {fmtFusdNumber(BigInt(proposal.total))} <span className={s.unit}>fUSD</span>
+                <span className={s.note}> · {proposal.qty} × {fmtFusd(BigInt(proposal.unitPrice))}</span>
+              </p>
+              {proposal.attributes && (
+                <p className={s.chips}>
+                  {Object.entries(proposal.attributes).map(([k, v]) => <span key={k} className={s.chip}>{k}={v}</span>)}
+                </p>
+              )}
+              <p className={s.note}>Agent note (from the model, not checked by the contract): {proposal.reason}</p>
+            </>
+          )}
+          {pickState === "error" && draft && (
+            <div className={s.actions}><Button variant="secondary" onClick={() => void pick(draft)}>Try again</Button></div>
+          )}
+        </div>
+      );
+
+    if (kind === "approve" && mandate && FUSD && ESCROW)
+      return (
+        <div className={s.card}>
+          <span className={s.eyebrow}>APPROVE ESCROW</span>
+          <p className={s.cardText}>
+            Approve the fUSD cap to escrow from the burner wallet. Its EVM address must be the buyer in your signed mandate, and the EVM window must be open.
+          </p>
+          <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} onApproved={() => setApproved(true)} />
+        </div>
+      );
+
+    if (kind === "cartreq")
+      return (
+        <div className={s.card} data-testid="cart-request-card">
+          <span className={s.eyebrow}>ASK THE MERCHANT</span>
+          <p className={s.cardText}>
+            The merchant signs the cart themselves in their dashboard. Only public data goes to the request queue: the mandate hash, item, quantity, price, and attributes.
+          </p>
+          <div className={s.actions}>
+            <Button onClick={requestCart} arrow disabled={!proposal || reqState === "sending" || reqState === "waiting" || reqState === "received"}>
+              {reqState === "waiting" || reqState === "received" ? "Request sent" : "Request cart"}
+            </Button>
+          </div>
+          {reqState === "waiting" && <p role="status" className={s.note} data-testid="cart-waiting">Waiting for the merchant to sign… request <span className={s.mono}>{reqId?.slice(0, 8)}</span></p>}
+          {reqState === "timeout" && <p className={s.error}>No answer yet. You can paste a cart link below if the merchant sent one.</p>}
+          {reqState === "error" && <p className={s.error} role="alert">The request could not be sent. You can paste a cart link below instead.</p>}
+
+          <label className={s.label} htmlFor="link">Or paste a cart link or code</label>
+          <input id="link" aria-label="Cart link or code" className={`${s.field} ${s.mono}`} value={linkInput}
+            onChange={(e) => onLinkPaste(e.target.value)} placeholder="Paste the link from the merchant" />
+          <TechnicalDetails>
+            <label className={s.label} htmlFor="offer">Merchant offer JSON</label>
+            <textarea id="offer" aria-label="Merchant offer JSON" className={`${s.field} ${s.mono}`} rows={4}
+              value={offerText} onChange={(e) => applyOffer(e.target.value)} placeholder='{"cartMsg":"0x…","cartSig":"0x…","merchantPk":"0x…"}' />
+          </TechnicalDetails>
+        </div>
+      );
+
+    if (kind === "verified")
+      return (
+        <div className={`${s.card} ${verified ? s.cardStrong : ""}`} data-testid="verified-card">
+          <span className={s.eyebrow}>{verified ? "CART VERIFIED" : "CART NOT VERIFIED"}</span>
+          <MessageBadge
+            verified={check ? verified : null}
+            reason={check && !check.sigOk ? "signature does not match the message" : problems[0]}
+          />
+          {check?.sigOk && check.total !== undefined && (
+            <p className={s.cardText}>
+              Total <strong className={s.money}>{fmtFusd(check.total)}</strong> · quantity {check.qty} · from <span className={s.mono}>{shortHex(check.merchant ?? "")}</span>
+              {check.shipBy !== undefined && <> · ship by <LocalTime unix={Number(check.shipBy)} /></>}
+            </p>
+          )}
+          {problems.map((p) => <p key={p} className={s.error}>{p}</p>)}
+          <div className={s.actions}>
+            <Button onClick={onAccept} disabled={!verified || accepted} arrow>{accepted ? "Offer accepted" : "Accept offer"}</Button>
+          </div>
+          {relayMsg && <p role="status" className={`${s.note} ${s.mono}`}>{relayMsg}</p>}
+        </div>
+      );
+
+    return null;
+  }
+
+  return (
+    <div className={`app-shell ${s.shell}`}>
+      <AppHeader wallet={<WalletPill>{buyer && ADDR.test(buyer) ? shortHex(buyer) : "No burner yet"}</WalletPill>} />
+
+      <main className={s.workspace}>
+        <StepBox current={current} finished={accepted} />
+
+        <section className={s.chat} aria-label="Chat with the agent">
+          <ol className={s.log} aria-live="polite" aria-relevant="additions">
+            {items.map((it) => {
+              if (it.kind === "user")
+                return <li key={it.id} className={s.userRow}><p className={s.userBubble}>{it.text}</p></li>;
+              if (it.kind === "agent" || it.kind === "note")
+                return (
+                  <li key={it.id} className={s.agentRow}>
+                    <span className={s.avatar}><OwlStatus size={34} /></span>
+                    <div className={s.agentCol}>
+                      <p className={`${s.agentBubble} ${it.kind === "note" ? s.bubbleNote : ""}`} data-testid={it.kind === "note" ? "agent-note" : "agent-msg"}>{it.text}</p>
+                      {it.cta === "key" && !key && (
+                        <div className={s.actions}>
+                          <Button onClick={onMakeKey} data-testid="cta-create-key">Create burner key</Button>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              const card = renderCard(it.kind);
+              return card ? (
+                <li key={it.id} className={s.agentRow}>
+                  <span className={s.avatar} aria-hidden="true"><OwlStatus size={34} state={it.kind === "draft" && busy === "parse" ? "waiting" : "idle"} /></span>
+                  <div className={s.cardWrap}>{card}</div>
+                </li>
+              ) : null;
+            })}
+            {busy && (
+              <li className={s.agentRow} aria-hidden="true">
+                <span className={s.avatar}><OwlStatus size={34} state="waiting" /></span>
+                <p className={s.agentBubble}>Thinking…</p>
+              </li>
+            )}
+          </ol>
+
+          <div className={s.composerWrap}>
+            <div className={s.quick} role="group" aria-label="Quick questions">
+              {QUICK_REPLIES.map((q) => (
+                <button key={q.id} type="button" className={s.quickBtn} data-testid="quick-reply" onClick={() => quick(q.id)}>{q.label}</button>
+              ))}
+            </div>
+            <form className={s.composer} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+              <input aria-label="Message to the agent" className={s.composerInput} value={text} maxLength={500}
+                onChange={(e) => setText(e.target.value)} placeholder={placeholder} autoComplete="off" />
+              <button type="submit" className={s.send} aria-label="Send" disabled={!text.trim() || !!busy}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
+              </button>
+            </form>
+            <p className={s.composerNote}>The agent answers and drafts. It can’t sign, pay, or decide disputes.</p>
+          </div>
+          <div ref={endRef} />
+        </section>
+
+        <aside className={s.aside} aria-label="Spending limit">
+          <div className={s.spend}>
+            <p className={s.spendLabel}>MOST THE AGENT CAN SPEND</p>
+            <p className={s.spendNum}>
+              <span className={s.money}>{draft ? fmtFusdNumber(BigInt(draft.maxTotal)) : "0.00"}</span>
+              <span className={`${s.money} ${s.spendUnit}`}>fUSD</span>
+            </p>
+            <p className={s.spendCaption}>0.00 spent · funds stay in your wallet until you accept</p>
+          </div>
+          <p className={s.testnet}>Testnet burner wallet only. fUSD has zero value.</p>
+        </aside>
       </main>
-    </>
+    </div>
   );
 }
-
-type DraftView = MandateDraft;
 
 export default function MandatePage() {
   return (

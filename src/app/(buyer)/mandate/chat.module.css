@@ -1,0 +1,608 @@
+/* Buyer Agent Chat (artboard "Buyer Agent Chat"): kotak langkah 260px kiri, chat di tengah, kartu batas belanja 320px kanan. */
+.shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 32px;
+  width: 100%;
+  padding: 24px 32px 48px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ===== Kotak langkah ===== */
+.steps {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 2px solid var(--green);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.stepsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.stepsHead:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.stepCounter {
+  font: 600 15px/1.2 var(--font-mono), sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.caret {
+  color: var(--ink-dim);
+  transition: transform 0.2s ease;
+}
+
+.stepsClosed .caret {
+  transform: rotate(180deg);
+}
+
+.progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+  color: var(--ink);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+  transition: width 0.3s ease;
+}
+
+.stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepList[hidden] {
+  display: none;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 10px;
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.stepItem[data-state="locked"] {
+  color: var(--ink-faint);
+}
+
+.stepNow {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.marker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.marker_done {
+  background: var(--green);
+  color: var(--surface);
+}
+
+.marker_now {
+  background: var(--surface);
+  border: 2px solid var(--green);
+  color: var(--ink);
+}
+
+.marker_locked {
+  color: var(--ink-faint);
+}
+
+/* ===== Chat ===== */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.userRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.userBubble {
+  margin: 0;
+  max-width: 440px;
+  padding: 12px 18px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--green);
+  color: var(--surface);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.agentRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.agentBubble {
+  margin: 0;
+  max-width: 560px;
+  padding: 12px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px 18px 18px 18px;
+  background: var(--surface);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.bubbleNote {
+  border-color: var(--ink-faint);
+}
+
+.cardWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.cardStrong {
+  border: 2px solid var(--green);
+}
+
+.eyebrow {
+  color: var(--green);
+  font: 600 14px/1.2 var(--font-mono), sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.cardText {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.sentence {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.val {
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.productTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.unit {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.chip {
+  padding: 4px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ink-faint);
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.field:disabled {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.mono {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.signedBox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--lime-soft);
+  color: var(--ink);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.fields dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.popTitle {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.money {
+  font-family: var(--font-figures), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Composer ===== */
+.composerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quickBtn {
+  padding: 8px 14px;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--green);
+  font: 600 13px/1.3 var(--font-sans), sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+
+.quickBtn:hover {
+  background: var(--lime-soft);
+  color: var(--ink);
+}
+
+.quickBtn:focus-visible,
+.send:focus-visible,
+.composerInput:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.composerInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+}
+
+.composerInput::placeholder {
+  color: var(--ink-faint);
+}
+
+.send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--surface);
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.composerNote {
+  margin: 0;
+  padding-left: 20px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+}
+
+/* ===== Kartu batas belanja ===== */
+.aside {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+  border: 3px solid var(--surface);
+  border-radius: 18px;
+  background: var(--green);
+  color: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-soft);
+}
+
+.spendLabel {
+  margin: 0;
+  color: var(--lime-soft);
+  font: 600 14px/1.2 var(--font-mono), sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.spendNum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+/* Angka besar boleh turun ukuran dan pecah baris, tidak boleh melebarkan halaman. */
+.spendNum .money {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.spendNum .money:first-child {
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.spendUnit {
+  color: var(--lime-soft);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.spendCaption {
+  margin: 0;
+  color: var(--lime-soft);
+  font-size: 13px;
+}
+
+.testnet {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+/* ===== Tablet dan mobile ===== */
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+  .steps,
+  .aside {
+    position: static;
+  }
+  .aside {
+    order: 2;
+  }
+  .chat {
+    order: 3;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Kotak langkah jadi pil kecil di atas. */
+  .steps {
+    padding: 10px 16px;
+    gap: 10px;
+    border-radius: 24px;
+  }
+  .stepsClosed .progress {
+    display: none;
+  }
+  .spend {
+    padding: 16px;
+  }
+  .spendNum .money:first-child {
+    font-size: clamp(24px, 8vw, 36px);
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .agentRow {
+    gap: 8px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .sentence {
+    font-size: 16px;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .progressFill {
+    transition: none;
+  }
+}
+
+.agentCol {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.agentCol .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

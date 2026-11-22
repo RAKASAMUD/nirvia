@@ -14,10 +14,10 @@ import { approveBlock } from "@/lib/chain/approve-gate";
 const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
 
 // Langkah 4: approve fUSD ke escrow dari burner. Tombol aktif hanya kalau burner = buyer di mandat (lihat approve-gate).
-type Props = { token: Hex; spender: Hex; amount: bigint; signedBuyer: Hex };
+type Props = { token: Hex; spender: Hex; amount: bigint; signedBuyer: Hex; onApproved?: () => void };
 type Approve = { hash: Hex; state: TxState; reason?: string };
 
-export function BurnerApprove({ token, spender, amount, signedBuyer }: Props) {
+export function BurnerApprove({ token, spender, amount, signedBuyer, onApproved }: Props) {
   const [rec, setRec] = useState<BurnerRecord | null>(null);
   const [evm, setEvm] = useState<Hex | null>(null);
   const [windowLive, setWindowLive] = useState<boolean | null>(null);
@@ -67,6 +67,7 @@ export function BurnerApprove({ token, spender, amount, signedBuyer }: Props) {
       setApprove({ hash, state: "pending" });
       const o = await txOutcome(client, hash);
       setApprove({ hash, state: o.state, reason: o.reason });
+      if (o.state === "ok") onApproved?.();
     } catch (e) {
       setApprove({ hash: "0x" as Hex, state: "failed", reason: e instanceof Error ? e.message.slice(0, 160) : "gagal" });
     } finally {

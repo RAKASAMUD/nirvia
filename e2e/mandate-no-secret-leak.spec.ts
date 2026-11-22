@@ -24,6 +24,7 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
     }),
   );
 
+  await page.route("**/api/agent/select", (route) => route.fulfill({ json: { proposal: { merchant: "0xEffE2A5bE1AaF5E19358D989C2adFD6B6eB38Fd8", total: "2000000", unitPrice: "2000000", qty: 1, attributesHash: "0x" + "11".repeat(32), shipBy: 1799000000, reason: "uji", sku: "baju-kaos-M", title: "Kaos", attributes: { size: "M" }, merchantName: "Uji" } } }));
   await page.goto("/mandate");
   await page.getByRole("button", { name: "Create key" }).click();
   await expect(page.getByTestId("key-status")).toContainText("Key saved", { timeout: 60_000 });
@@ -44,8 +45,8 @@ test("kunci privat tidak pernah ada di request body", async ({ page }) => {
   const secretHex = Buffer.from(secretSlice).toString("hex");
   expect(secretHex.length).toBe(128);
 
-  await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M, maksimal 3 fUSD");
-  await page.getByRole("button", { name: "Translate" }).click();
+  await page.getByLabel("Message to the agent").fill("Beli kaos ukuran M, maksimal 3 fUSD");
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("draft")).toBeVisible();
 
   await page.getByLabel("Buyer wallet address").fill("0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0");

@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { stubAgent } from "./agent-stub";
 import path from "node:path";
 
 // Uji nyata di testnet QoreChain. Hanya jalan kalau RUN_CHAIN_E2E=1 (memakai gas owner).
-// Hanya /api/agent/parse yang di-mock: LLM provider sedang tidak menjawab. Semua tx burner nyata.
+// Hanya endpoint LLM (parse, select, chat) yang di-mock: LLM provider sedang tidak menjawab. Semua tx burner nyata.
 // Hasil: hash tx dan alamat publik ke docs/evidence/burner-ui-chain.json. Tidak ada kunci yang ditulis.
 const repo = path.resolve(__dirname, "..");
 const DRAFT = {
@@ -25,12 +26,12 @@ test.describe("wallet burner di testnet", () => {
   test.setTimeout(20 * 60_000);
 
   test("daftar kunci, buka jendela fUSD, lalu setujui plafon dari UI", async ({ page }) => {
-    await page.route("**/api/agent/parse", (route) => route.fulfill({ json: { draft: DRAFT } }));
+    await stubAgent(page, { draft: DRAFT });
     await page.goto("/mandate");
 
     await page.getByRole("button", { name: "Create key" }).click();
-    await page.getByRole("textbox", { name: "Shopping request" }).fill("Beli kaos ukuran M");
-    await page.getByRole("button", { name: "Translate" }).click();
+    await page.getByLabel("Message to the agent").fill("Beli kaos ukuran M");
+    await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByTestId("draft")).toBeVisible();
 
     await page.getByRole("button", { name: "Create burner wallet" }).click();
