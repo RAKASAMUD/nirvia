@@ -565,10 +565,30 @@ select {
 }
 
 /* ===== Halaman app (login, buyer chat, merchant, order). Landing tidak memakai bagian ini. ===== */
-/* Latar datar #EDEFF0, tombol utama hijau, tanpa oranye. Semua di bawah .app-shell supaya landing tidak berubah. */
+/* Latar app (semua halaman kecuali landing): gradien gelap-ke-abu meniru shader "State Buyer Product Approve".
+   Pendekatan CSS dari screenshot, bukan ekspor shader Wonder. Teks langsung di latar putih; kartu memakai teks gelap. */
+:root {
+  --app-canvas:
+    radial-gradient(ellipse 70% 55% at 50% 100%, #c4c6c7 0%, rgba(196, 198, 199, 0) 72%),
+    linear-gradient(170deg, #1f2122 0%, #2e3133 45%, #4a4d4f 80%, #6b6e70 100%);
+}
+
+/* .app-canvas dipakai di <main> di bawah .app-header (72px), jadi tinggi dikurangi bilah itu. */
+.app-canvas {
+  min-height: calc(100dvh - 72px);
+  background: var(--app-canvas);
+  color: #ffffff;
+}
+
 .app-shell {
   min-height: 100dvh;
-  background: var(--bg);
+  background: var(--app-canvas);
+  color: #ffffff;
+}
+
+/* Header putih tetap berteks gelap, walau berada di dalam area gelap. */
+.app-canvas .app-header,
+.app-shell .app-header {
   color: var(--ink);
 }
 
@@ -590,7 +610,7 @@ select {
 
 .app-header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 12px;
   height: 72px;
@@ -606,6 +626,19 @@ select {
   width: fit-content;
   color: var(--green);
   text-decoration: none;
+}
+
+.app-logo-mark,
+.ui-logo-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.ui-logo-mark {
+  width: 28px;
+  height: 28px;
 }
 
 .app-logo-text {
@@ -671,7 +704,7 @@ select {
 
 @media (max-width: 760px) {
   .app-header {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto;
     height: auto;
     min-height: 60px;
     padding: 8px 16px;

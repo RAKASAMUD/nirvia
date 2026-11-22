@@ -25,7 +25,8 @@ const pqcKeyStatusAbi = [
   },
 ] as const;
 
-const GUEST_KEY = "nirvia.guest";
+// Kunci sesi tamu (sessionStorage). Dipakai juga oleh tombol Log out di dashboard.
+export const GUEST_KEY = "nirvia.guest";
 
 const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
 
@@ -79,15 +80,19 @@ export function useMerchantGate(): WalletGate {
   // Auto-reconnect dari izin yang sudah ada (eth_accounts, tanpa popup).
   useEffect(() => {
     let alive = true;
-    try {
-      if (sessionStorage.getItem(GUEST_KEY) === "1") setGuest(true);
-    } catch {
-      /* sessionStorage tidak tersedia: tamu hanya hidup di state */
-    }
     readAccounts()
       .then((a) => alive && setAccount(a))
       .catch(() => undefined)
-      .finally(() => alive && setReady(true));
+      .finally(() => {
+        if (!alive) return;
+        // Sesi tamu dibaca setelah cek wallet, di callback (bukan sinkron di effect), lalu gerbang dianggap siap.
+        try {
+          if (sessionStorage.getItem(GUEST_KEY) === "1") setGuest(true);
+        } catch {
+          /* sessionStorage tidak tersedia: tamu hanya hidup di state */
+        }
+        setReady(true);
+      });
     readChainId().then((c) => alive && setChainId(c)).catch(() => undefined);
     const off = subscribeWallet({
       onAccounts: (accs) => setAccount(accs[0] ?? null),

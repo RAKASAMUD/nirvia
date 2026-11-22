@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -33,10 +34,7 @@ export function FloatingHeader({
     <header className={`ui-header${shrunk ? " is-shrunk" : ""}${landing ? " is-landing" : ""}`}>
       <nav className="ui-header-pill" aria-label="Main">
         <Link href="/" className="ui-logo" aria-label="Nirvia home">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z" />
-            <path d="M9 12l2 2 4-4" />
-          </svg>
+          <Image src="/logo-mark.png" alt="" width={28} height={28} className="ui-logo-mark" />
           <span className="ui-logo-text">Nirvia</span>
         </Link>
         {tabs.map((t) => (
