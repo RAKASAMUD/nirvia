@@ -1,64 +1,313 @@
-/* Merchant dashboard (ui-spec: Merchant = tabs). Presentation only. */
+/* Dashboard merchant (Wonder: "Cart requests", "Merchant Orders Sidebar"). Sidebar kiri, isi kanan. Presentasi saja. */
 
 .page {
-  width: min(1240px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: 112px 0 64px;
   display: grid;
-  gap: 24px;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
 }
 
-@media (min-width: 861px) {
-  .page {
-    width: min(1240px, calc(100% - 80px));
-  }
+.guestBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 32px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
 }
 
-.walletPill {
+.guestText {
+  margin: 0;
+  font: 400 15px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.page > .notice {
+  color: #ffffff;
+}
+
+.top .h1 {
+  color: #ffffff;
+}
+
+.top .eyebrow {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  min-width: 0;
+  color: var(--ink);
+}
+
+.h1 {
+  margin: 0;
+  font: 700 clamp(26px, 3vw, 34px)/1.15 var(--font-sans), sans-serif;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.notice {
+  margin: 0;
+  font: 400 15px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.noticeWarn {
+  margin: 0;
+  font: 400 15px/1.5 var(--font-sans), sans-serif;
+  color: var(--warn-text);
+  overflow-wrap: anywhere;
+}
+
+.noticeError {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-faint);
+  border-radius: 12px;
+  font: 400 15px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font: 400 14px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.mono {
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  font: 500 14px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.field {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+}
+
+.field:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.kicker {
+  margin: 0;
+  font: 600 13px/1.2 var(--font-sans), sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--ink-dim);
+}
+
+.eyebrow {
+  margin: 0;
+  font: 600 12px/1.2 var(--font-sans), sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(140px, max-content) 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.fields dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Kerangka: sidebar + isi */
+.shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.shellWide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 16px 20px;
+  border-right: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.storeName {
+  margin: 0;
+  font: 700 18px/1.25 var(--font-sans), sans-serif;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.nav {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px/1.2 var(--font-sans), sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.navItem:hover:not(:disabled) {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.navItem:disabled {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.navOn,
+.navOn:hover:not(:disabled) {
+  background: var(--green);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.navItem:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.badge {
+  flex: none;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--lime-soft);
+  color: var(--green-deep);
+  font: 700 12px/1.4 var(--font-sans), sans-serif;
+  text-align: center;
+}
+
+.navOn .badge {
+  background: var(--surface);
+  color: var(--green);
+}
+
+.sideFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.profile {
   display: inline-flex;
   align-items: center;
-  padding: 6px 14px;
+  gap: 8px;
+  font: 500 14px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--green);
+}
+
+.logout {
+  padding: 7px 12px;
+  border: 1px solid var(--green);
   border-radius: 999px;
-  background: var(--green);
-  color: var(--lime-soft);
-  font: 500 14px/1 var(--font-mono), monospace;
-  white-space: nowrap;
+  background: var(--surface);
+  color: var(--green);
+  font: 600 13px/1.2 var(--font-sans), sans-serif;
+  cursor: pointer;
+}
+
+.logout:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.content {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  padding: 28px 32px 48px;
+  min-width: 0;
 }
 
 .top {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 16px;
-}
-
-@media (min-width: 861px) {
-  .top {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: stretch;
-  }
 }
 
 .identity {
   display: grid;
   gap: 8px;
-  align-content: center;
-  padding: 24px;
-  border-radius: 24px;
-  background: var(--surface);
-  border: 2px solid var(--green);
-}
-
-.eyebrow {
-  margin: 0;
-  font: 500 14px/1 var(--font-mono), monospace;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
-.h1 {
-  margin: 0;
-  font: 700 clamp(34px, 4.2vw, 52px)/1.05 var(--font-sans), sans-serif;
-  color: var(--ink);
-  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .chips {
@@ -68,166 +317,178 @@
 }
 
 .bondCard {
-  padding: 22px;
-  border-radius: 22px;
-  border: 3px solid #fff;
-  background-color: var(--green);
-  background-image: linear-gradient(#1c6230a6, #1c6230a6), url("/images/grain.png");
-  background-size: auto, cover;
-  background-repeat: no-repeat, no-repeat;
-  color: #fff;
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .bondLabel {
   margin: 0;
-  font: 500 14px/1.1 var(--font-mono), monospace;
-  color: var(--lime-soft);
-  text-transform: uppercase;
+  font: 600 13px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
 }
 
 .bondNum {
-  margin: 10px 0 0;
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font: 700 52px/1 var(--font-figures), sans-serif;
+  margin: 0;
+  font: 700 34px/1 var(--font-figures), sans-serif;
+  color: var(--green);
 }
 
 .unit {
-  font: 600 20px/1 var(--font-figures), sans-serif;
+  font: 500 16px/1 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
 }
 
 .bondCaption {
-  margin: 10px 0 0;
-  font: 500 14px/1.3 var(--font-mono), monospace;
-  color: #ffffffdd;
-}
-
-/* Tab: pilihan bagian, aktif = garis bawah tebal */
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.tab {
-  min-height: 48px;
-  padding: 8px 2px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--ink-faint);
-  font: 600 18px/1 var(--font-sans), sans-serif;
-  cursor: pointer;
-}
-
-.tab:focus-visible {
-  outline: 3px solid var(--green);
-  outline-offset: 2px;
-}
-
-.tabOn {
-  color: var(--ink);
-  border-bottom-color: var(--green);
+  margin: 0;
+  font: 400 13px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
 }
 
 .panel {
   display: grid;
   gap: 16px;
-}
-
-.card {
-  display: grid;
-  gap: 12px;
-  padding: 24px;
-  border-radius: 22px;
-  background: var(--surface);
-  border: 2px solid var(--green);
   min-width: 0;
 }
 
-.h2 {
-  margin: 0;
-  font: 700 22px/1.2 var(--font-sans), sans-serif;
-  color: var(--ink);
+/* Cart requests */
+.col {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
 }
 
-.label {
-  font: 500 14px/1.2 var(--font-mono), monospace;
-  color: var(--ink-dim);
-  overflow-wrap: anywhere;
+.colHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.field {
-  width: 100%;
-  padding: 12px 14px;
-  border: 2px solid var(--green);
-  border-radius: 14px;
+.refresh {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
   background: var(--surface);
-  color: var(--ink);
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
+  color: var(--green);
+  cursor: pointer;
 }
 
-.field:focus-visible {
+.refresh:focus-visible {
   outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 
-.mono {
-  font-family: var(--font-mono), monospace;
-  font-size: 18px;
+.reqCard {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 18px;
+  border: 2px solid var(--green);
+  background: var(--surface);
+  min-width: 0;
+  color: var(--ink);
+}
+
+.reqHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reqTitle {
+  margin: 0;
+  font: 700 20px/1.2 var(--font-sans), sans-serif;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.actions {
+.reqMeta {
+  margin: 4px 0 0;
+  font: 400 14px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.reqGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+}
+
+.reqGrid dt {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.reqGrid dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.reqWarn {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  font: 400 14px/1.5 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.reqActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
 }
 
-.notice {
-  margin: 0;
-  font: 400 16px/1.5 var(--font-sans), sans-serif;
-  color: var(--ink-dim);
-  overflow-wrap: anywhere;
-}
-
-.noticeWarn {
-  margin: 0;
-  font: 400 16px/1.5 var(--font-sans), sans-serif;
-  color: var(--warn-text);
-}
-
-.noticeError {
-  margin: 0;
-  font: 400 16px/1.5 var(--font-sans), sans-serif;
-  color: var(--warn-text);
-  overflow-wrap: anywhere;
-}
-
-.fields {
+.signedRow {
   display: grid;
-  gap: 8px 16px;
-  margin: 0;
-  font: 500 14px/1.4 var(--font-mono), monospace;
-  color: var(--ink-dim);
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--ink);
 }
 
-.fields dt {
-  color: var(--ink-faint);
-}
-
-.fields dd {
+.rowTitle {
   margin: 0;
-  min-width: 0;
+  font: 600 15px/1.3 var(--font-sans), sans-serif;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 640px) {
-  .fields {
-    grid-template-columns: minmax(170px, max-content) 1fr;
-  }
+.sentNote {
+  font: 500 14px/1.3 var(--font-sans), sans-serif;
+  color: var(--green);
+}
+
+.howCard {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .signedBox {
@@ -236,36 +497,18 @@
   padding: 14px;
   border-radius: 14px;
   background: var(--lime-soft);
+  color: var(--ink);
 }
 
-.txList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
-
-.txRow {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #ffffffb8;
-  border: 1px solid var(--line-soft);
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
-}
-
-.txHash {
-  margin: 0;
-}
-
-/* Daftar order (skill color-60-30-10: kotak dibedakan menurut prioritas). */
+/* Order groups */
 .groupTitle {
   margin: 8px 0 0;
-  font: 500 16px/1.2 var(--font-mono), monospace;
-  color: var(--green);
+  font: 600 13px/1.2 var(--font-sans), sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
 }
+
 .orderList {
   display: grid;
   gap: 10px;
@@ -273,60 +516,187 @@
   padding: 0;
   list-style: none;
 }
-/* Ship now: prioritas tinggi, putih + stroke hijau 2px. */
-.orderNow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 2px solid var(--green);
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
-}
-/* Needs attention: hanya garis oranye, tanpa isi blok. */
-.orderWarn {
-  composes: orderNow;
-  background: transparent;
-  border: 1px solid var(--orange);
-}
-/* In progress / Done: satu baris tenang. */
+
+.orderNow,
+.orderWarn,
 .orderQuiet {
-  composes: orderNow;
-  padding: 10px 14px;
-  background: #ffffffb8;
-  border: 1px solid var(--line);
-}
-.orderMeta {
-  display: grid;
-  gap: 2px;
-}
-.orderMeta span {
-  color: var(--ink-dim);
-}
-
-/* Mode tamu: bilah jelas di atas, read only. Tanpa isi oranye (CTA oranye hanya tombol Connect di layar terkunci). */
-.guestBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  border-radius: 20px;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
   background: var(--surface);
-  border: 2px solid var(--green);
-}
-
-.guestText {
-  margin: 0;
-  font: 400 16px/1.4 var(--font-sans), sans-serif;
   color: var(--ink);
 }
 
-.tab:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.orderNow {
+  border-color: var(--green);
+}
+
+.orderWarn {
+  border-color: var(--warn-text);
+}
+
+.orderMeta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink-dim);
+}
+
+.orderMeta strong {
+  font: 600 16px/1.3 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.txList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.txRow {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font: 400 15px/1.4 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.txHash {
+  margin: 0;
+}
+
+/* Tampilan sempit (tablet dan 390): sidebar jadi baris navigasi di atas. */
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 14px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .storeName,
+  .eyebrow {
+    display: none;
+  }
+  .nav {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 6px;
+    margin: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .navItem {
+    width: auto;
+    flex: none;
+    padding: 8px 14px;
+    white-space: nowrap;
+  }
+  .sideFoot {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .content {
+    padding: 20px 16px 40px;
+  }
+}
+
+@media (max-width: 760px) {
+  .guestBar {
+    margin: 16px 16px 0;
+  }
+  .card {
+    padding: 18px;
+  }
+  .reqGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top {
+    flex-direction: column;
+  }
+  .bondCard {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Satu layar: tiga kolom (permintaan, order, toko). Daftar panjang gulir di dalam kartunya, bukan seluruh halaman. */
+.dash {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-items: start;
+}
+
+.col,
+.stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+
+.scroll {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-height: min(48dvh, 440px);
+  overflow: auto;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+
+.fold {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.fold > summary {
+  cursor: pointer;
+  font: 600 15px/1.3 var(--font-sans), sans-serif;
+  color: var(--ink);
+}
+
+.fold > summary:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (min-width: 1101px) {
+  .dash {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navItem,
+  .logout,
+  .refresh {
+    transition: none;
+  }
 }

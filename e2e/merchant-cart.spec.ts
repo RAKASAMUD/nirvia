@@ -21,13 +21,13 @@ test("merchant menandatangani keranjang dan membagikan JSON", async ({ page }) =
   expect(json.merchantPk).toMatch(/^0x[0-9a-f]{5000,}$/);
 });
 
-// Gerbang: tanpa wallet dan tanpa tamu, dashboard terkunci dan tidak menampilkan tab.
-test("layar terkunci tanpa wallet", async ({ page }) => {
+// Gerbang: tanpa wallet dan tanpa sesi tamu, dashboard tidak terbuka dan diarahkan ke /login.
+test("tanpa sesi diarahkan ke /login", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Merchant dashboard" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect wallet" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId("login-guest")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Merchant sections" })).toHaveCount(0);
   await expect(page.getByLabel("Merchant wallet address")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -35,12 +35,12 @@ test("layar terkunci tanpa wallet", async ({ page }) => {
 
 // Mode tamu: tanpa wallet, data merchant demo dibaca dari chain; aksi tulis dinonaktifkan.
 test("mode tamu read only: aksi tulis nonaktif", async ({ page }) => {
-  await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Continue as guest" }).click();
+  await page.goto("/login");
+  await page.getByTestId("login-guest").click();
   await expect(page.getByTestId("guest-banner")).toContainText("Guest view - read only");
   await expect(page.getByRole("navigation", { name: "Merchant sections" }).getByRole("button", { name: "Orders" })).toBeEnabled({ timeout: 60_000 });
   await page.getByRole("button", { name: "Sign a cart" }).click();
-  await expect(page.getByRole("button", { name: "Sign cart" })).toBeDisabled();
+  await expect(page.locator("#dash-cart").getByRole("button", { name: "Sign cart" })).toBeDisabled();
   await page.getByRole("button", { name: "Store & bond" }).click();
   await expect(page.getByRole("button", { name: "Create or load ML-DSA key" })).toBeDisabled();
 });
