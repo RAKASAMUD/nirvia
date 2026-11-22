@@ -3,7 +3,7 @@
   display: flex;
   gap: 24px;
   padding: 24px;
-  background: var(--surface);
+  color: #ffffff;
 }
 
 .panel {
@@ -61,13 +61,19 @@
   width: fit-content;
   padding: 16px 56px 0;
   height: 64px;
-  color: var(--green);
+  color: var(--lime-soft);
   text-decoration: none;
   font: 700 24px/1 var(--font-sans), sans-serif;
 }
 
 .brand span {
-  color: var(--ink);
+  color: #ffffff;
+}
+
+.brandMark {
+  width: 36px;
+  height: 36px;
+  flex: none;
 }
 
 .body {
@@ -88,7 +94,7 @@
 
 .h1 {
   margin: 0;
-  color: var(--ink);
+  color: #ffffff;
   font: 800 60px/1.05 var(--font-sans), sans-serif;
   letter-spacing: -1.5px;
 }
@@ -129,10 +135,23 @@
   padding: 19px;
 }
 
+a.option {
+  text-decoration: none;
+}
+
+.group {
+  margin: 4px 0 -4px;
+  font: 600 13px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
 .guest {
   border: 0;
   padding: 20px;
   background: var(--bg);
+  color: var(--ink);
 }
 
 .icon {
@@ -153,6 +172,7 @@
 
 .iconGuest {
   background: var(--surface);
+  color: var(--ink);
 }
 
 .text {
@@ -190,7 +210,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  color: var(--ink-faint);
+  color: rgba(255, 255, 255, 0.8);
   font-size: 14px;
 }
 
@@ -209,6 +229,7 @@
   padding: 12px 14px;
   border: 1px solid var(--ink-faint);
   border-radius: 12px;
+  background: var(--surface);
   color: var(--ink);
   font-size: 14px;
 }
@@ -220,7 +241,7 @@
   margin: 0;
   padding: 4px 0 0;
   list-style: none;
-  color: var(--ink-dim);
+  color: #ffffff;
   font-size: 14px;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -51,9 +52,7 @@ export default function LoginPage() {
 
       <main className={s.column}>
         <Link href="/" className={s.brand} aria-label="Nirvia home">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
+          <Image src="/logo-mark.png" alt="" width={36} height={36} className={s.brandMark} />
           <span>Nirvia</span>
         </Link>
 
@@ -62,13 +61,26 @@ export default function LoginPage() {
             <h1 className={s.h1}>Sign In</h1>
 
             <div className={s.options}>
-              <button type="button" className={`${s.option} ${s.optionMain}`} onClick={g.connect} data-testid="login-metamask">
+              <p className={s.group}>Buyer</p>
+              <Link href="/mandate" className={`${s.option} ${s.optionMain}`} data-testid="login-buyer">
+                <span className={`${s.icon} ${s.iconMain}`}>
+                  <Icon><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Icon>
+                </span>
+                <span className={s.text}>
+                  <span className={s.title}>Buyer</span>
+                  <span className={s.hint}>Chat with the agent. Creates a burner key in this browser. No wallet needed.</span>
+                </span>
+                <span className={`${s.arrow} ${s.arrowMain}`}><Arrow /></span>
+              </Link>
+
+              <p className={s.group}>Merchant</p>
+              <button type="button" className={s.option} onClick={g.connect} data-testid="login-metamask">
                 <span className={`${s.icon} ${s.iconMain}`}>
                   <Icon><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></Icon>
                 </span>
                 <span className={s.text}>
                   <span className={s.title}>MetaMask</span>
-                  <span className={s.hint}>Recommended. Every flow is tested with it.</span>
+                  <span className={s.hint}>Your store wallet. Recommended, every flow is tested with it.</span>
                 </span>
                 <span className={`${s.arrow} ${s.arrowMain}`}><Arrow /></span>
               </button>
