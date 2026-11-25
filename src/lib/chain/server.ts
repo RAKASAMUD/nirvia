@@ -38,8 +38,8 @@ export function keyBundle(privateKeyHex: string, pqcSeedHex: string) {
   const addr20 = keccak_256(uncompressed.slice(1)).slice(12);
   const pqc = sdk.generatePqcKeypair(unhex(pqcSeedHex));
   return {
-    privateKey: pk,
-    publicKey,
+    privateKey: ("0x" + bytesToHex(pk).slice(2)) as `0x${string}`, // EthNativeSigner membaca kunci sebagai string hex, bukan bytes
+    publicKey: bytesToHex(publicKey), // string hex, sama seperti scripts/chain/lib/chain.mjs
     pqc,
     ...sdk.addressesFrom20(addr20),
   } as const;
@@ -102,9 +102,16 @@ export async function sendTx(keys: KeyBundle, messages: unknown[], gasLimit: num
   const { accountNumber, sequence } = await getAccount(keys.cosmos);
   const signer = new sdk.EthNativeSigner(keys as never, { signMode: "hybrid", rest: REST } as never);
   const signBytesVersion = await signer.resolveSignBytesVersion(CHAIN_ID);
+  const signed = signTx(keys, messages, gasLimit, accountNumber, sequence, signBytesVersion);
+  return broadcastAndWait(signed.txRawBytes as Uint8Array);
+}
+
+// Bagian tanpa jaringan dari sendTx, dipisah supaya bisa dites dengan kunci sekali pakai.
+export function signTx(keys: KeyBundle, messages: unknown[], gasLimit: number, accountNumber: string | number | bigint, sequence: string | number | bigint, signBytesVersion: unknown) {
+  const signer = new sdk.EthNativeSigner(keys as never, { signMode: "hybrid", rest: REST } as never);
   const fee = { amount: [{ denom: "uqor", amount: String(Math.ceil(gasLimit * 0.1 * 1.2) + 1) }], gas: String(gasLimit) };
   const registry = sdk.qorechainRegistry as unknown as { encodeAsAny: (m: unknown) => unknown };
-  const signed = signer.sign({
+  return signer.sign({
     account: keys as never,
     chainId: CHAIN_ID,
     accountNumber,
@@ -113,9 +120,9 @@ export async function sendTx(keys: KeyBundle, messages: unknown[], gasLimit: num
     fee,
     memo: "",
     signBytesVersion,
-    encodeMessage: (m: unknown) => registry.encodeAsAny(m),
+    // Pesan yang sudah di-encode (value bytes, mis. MsgExecuteEVM) dilewatkan apa adanya, sama seperti scripts/chain/lib/chain.mjs.
+    encodeMessage: (m: { typeUrl: string; value: unknown }) => (ArrayBuffer.isView(m.value) ? { typeUrl: m.typeUrl, value: m.value } : registry.encodeAsAny(m)),
   } as never);
-  return broadcastAndWait(signed.txRawBytes as Uint8Array);
 }
 
 // Agent (ed25519, authenticator "evm") mengirim MsgExecuteEVM. Penandatangan tx = relayer (keys).
