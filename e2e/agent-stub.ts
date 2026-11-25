@@ -8,7 +8,9 @@ const SHIP_BY = 1799000000;
 const ATTRS = { size: "M", color: "putih" };
 
 // Sama dengan attributesHashOf di src/lib/mandate/encode.ts: keccak256 dari JSON kanonis pasangan terurut.
-const canonical = JSON.stringify(Object.keys(ATTRS).sort().map((k) => [k, ATTRS[k as keyof typeof ATTRS]]));
+// Escrow menuntut hash keranjang sama dengan hash mandat, jadi yang di-hash adalah atribut yang diminta mandat (size), bukan semua atribut produk.
+const REQUIRED = { size: "M" };
+const canonical = JSON.stringify(Object.keys(REQUIRED).sort().map((k) => [k, REQUIRED[k as keyof typeof REQUIRED]]));
 export const ATTRS_HASH = keccak256(stringToHex(canonical));
 
 export const DRAFT = {
@@ -17,7 +19,7 @@ export const DRAFT = {
   maxUnitPrice: "3000000",
   quantity: 1,
   merchantAllowlist: [CATALOG_MERCHANT],
-  requiredAttributes: { size: "M" },
+  requiredAttributes: REQUIRED,
   deliverBy: SHIP_BY,
   expiry: 1800000000,
   nonce: "0x" + "cd".repeat(32),
