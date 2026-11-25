@@ -254,7 +254,8 @@ function OrderPageInner() {
     <>
       <AppHeader />
 
-      <main className={`app-canvas ${s.page}`}>
+      <div className="app-canvas">
+      <main className={s.page}>
         <header className={s.intro}>
           {o ? (
             <>
@@ -363,8 +364,9 @@ function OrderPageInner() {
           </ul>
         </details>
 
-        <ButtonLink href="/" variant="ghost">Back to home</ButtonLink>
+        <ButtonLink href="/" variant="ghost" className={s.back}>Back to home</ButtonLink>
       </main>
+      </div>
     </>
   );
 }
