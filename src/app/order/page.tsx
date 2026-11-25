@@ -277,8 +277,8 @@ function OrderPageInner() {
           ) : (
             <>
               <p className={s.eyebrow}>Orders and disputes</p>
-              <h1 className={s.h1}>Order status</h1>
-              <p className={s.lede}>Status is read directly from the escrow and court on chain. This page stores nothing.</p>
+              <h1 className={s.h1}>Find your order.</h1>
+              <p className={s.lede}>Status is read straight from the escrow and court contracts on chain. This page stores nothing.</p>
             </>
           )}
         </header>
@@ -286,10 +286,34 @@ function OrderPageInner() {
         {error && <p role="alert" className={s.noticeError}>{error}</p>}
 
         {!o && (
-          <section className={s.card} aria-labelledby="look">
-            <h2 id="look" className={s.h2}>Find order</h2>
-            {findForm}
-          </section>
+          <div className={s.entry}>
+            <section className={s.card} aria-labelledby="look">
+              <h2 id="look" className={s.h2}>Order ID</h2>
+              <p className={s.notice}>Enter the order number. Merchants can also open an order from the dashboard.</p>
+              {findForm}
+            </section>
+            <aside className={`${s.card} ${s.rulesCard}`} aria-labelledby="fixed-rules">
+              <h2 id="fixed-rules" className={s.kicker}>Fixed rules</h2>
+              <dl className={s.ruleList}>
+                <div className={s.ruleRow}>
+                  <dt>Dispute deposit<span>Back to you if the dispute is valid</span></dt>
+                  <dd className={s.money}>{RULES.disputeDepositFusd} fUSD</dd>
+                </div>
+                <div className={s.ruleRow}>
+                  <dt>Fine if the merchant loses<span>Paid to you from the merchant&apos;s bond</span></dt>
+                  <dd className={s.money}>{RULES.merchantFineFusd} fUSD</dd>
+                </div>
+                <div className={s.ruleRow}>
+                  <dt>Dispute window<span>After a ship claim, before funds release</span></dt>
+                  <dd className={s.money}>{RULES.disputeWindowSec} s</dd>
+                </div>
+                <div className={s.ruleRow}>
+                  <dt>Return window<span>After a return request</span></dt>
+                  <dd className={s.money}>{RULES.returnWindowSec} s</dd>
+                </div>
+              </dl>
+            </aside>
+          </div>
         )}
 
         {o && loaded && (

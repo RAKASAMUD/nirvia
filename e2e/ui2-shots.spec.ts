@@ -63,7 +63,7 @@ for (const v of VIEWS) {
     test("order (no id)", async ({ page }) => {
       const errors = watch(page);
       await page.goto("/order");
-      await expect(page.getByRole("heading", { name: "Order status" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Find your order." })).toBeVisible();
       await noOverflow(page);
       await page.screenshot({ path: path.join(OUT, `ui2-order-${v.name}.png`), fullPage: true });
       expect(errors).toEqual([]);
