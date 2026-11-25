@@ -456,3 +456,9 @@
   font: 600 14px/1.4 var(--font-figures), sans-serif;
   color: var(--green);
 }
+
+/* Chip status di atas latar gelap: teks putih agar terbaca (kontras AA). Arti status tetap ada di teksnya. */
+.amountRow :global(.ui-chip) {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.85);
+}
