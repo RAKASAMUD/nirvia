@@ -34,7 +34,7 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 - **Deterministic disputes.** One clause: "not shipped or shipped late". The court reads the ship claim and the deadline and settles in the same transaction. Buyer wins: refund, merchant fined 20 fUSD from its bond, 5 fUSD deposit returned. Buyer loses: deposit goes to the merchant.
 - **Bonds on both sides.** Merchants and agents each stake at least 100 fUSD in the registry. An agent's open orders must stay covered by its bond (A6). A merchant that loses a dispute is fined from its bond.
 - **Returns inside escrow.** The buyer requests a return with a signature from the mandate key. The merchant accepts or rejects within the return window. If the merchant stays silent, the buyer claims the refund.
-- **Agent limits from the chain.** The agent key is an `x/abstractaccount` authenticator allowed to call one function (`openOrder`) on one contract. Buyer EVM access goes through a narrow EVM window (target contracts, tx count, value cap, block lifetime).
+- **Agent limits from the chain.** The UI relay sends `openOrder` from a registered, bonded agent EOA (the relayer wallet), and the escrow only accepts it from the agent named in the buyer's signed mandate. The `x/abstractaccount` allowlist rule was tested separately (A5) but is not on the UI relay path, because an abstract account cannot hold an ML-DSA key yet ([`docs/evidence/relay-pqc-research.md`](docs/evidence/relay-pqc-research.md)). Buyer EVM access goes through a narrow EVM window (target contracts, tx count, value cap, block lifetime).
 - **Web app.** Buyer wizard (`/mandate`), merchant dashboard with orders grouped by action (`/dashboard`, opens after a registered merchant wallet connects; read-only guest view for the demo merchant; this is a UX gate, not a security boundary, since Registry data is public), and order page with timeline, dispute and return (`/order`).
 
 **What works today:** contracts deployed and wired on `qorechain-diana`. Nine attack scenarios rejected on testnet. Both dispute outcomes and all three return paths ran on testnet (below), driven by a script that uses the same dispute and return helpers as the web UI. The web UI buttons for dispute and return are built but have not yet been clicked through end to end on testnet.
@@ -96,7 +96,8 @@ A1â€“A4 and A6â€“A9 were sent by a registered agent EOA, because they 
 | Suite | Result | Command |
 |---|---|---|
 | Foundry (contracts, 10 suites incl. fuzz on the verdict rule) | 106 passed, 0 failed | `cd contracts && forge test` |
-| Vitest (signing, encoding, relay decisions, dispute and return helpers) | 136 passed, 22 files | `npx vitest run` |
+| Vitest (signing, encoding, relay decisions, dispute and return helpers) | 183 passed, 28 files | `npx vitest run` |
+| Full buyer flow on testnet through the UI (real LLM, burner approve, merchant-signed cart, relay `openOrder`, order read from chain). Order 9 held in escrow, 2 fUSD | 1 passed (`RUN_CHAIN_E2E=1`). Evidence: [`docs/evidence/full-flow-chain.json`](docs/evidence/full-flow-chain.json), screenshots `docs/screenshots/flow-*.png` | `RUN_CHAIN_E2E=1 npx playwright test e2e/full-flow-chain.spec.ts` |
 | Playwright (UI, read-only chain) | 19 passed across the last runs (ui-screens 14, a9 2, no-secret-leak 1, merchant-cart 2); `burner-chain` spec not run | `npx playwright test` |
 
 ## Architecture and trust model
@@ -105,7 +106,7 @@ A1â€“A4 and A6â€“A9 were sent by a registered agent EOA, because they 
 flowchart LR
   B[Buyer browser<br/>ML-DSA-87 key in IndexedDB] -- signed mandate --> A[Agent<br/>LLM parses request]
   M[Merchant<br/>ML-DSA-87 key] -- signed cart --> A
-  A -- "openOrder(mandate, cart)<br/>x/abstractaccount: only this call" --> E[NirviaEscrow]
+  A -- "openOrder(mandate, cart)<br/>sent by the bonded relayer EOA" --> E[NirviaEscrow]
   E -- pqcVerify precompile --> P[(QoreChain PQC)]
   E -- agent bond check --> R[NirviaRegistry]
   M -- signed ship claim --> E
@@ -118,7 +119,7 @@ flowchart LR
 - **The agent** can only submit signed messages. It cannot set the recipient or the amount, and its chain key is limited to `openOrder` on the escrow.
 - **The LLM** turns a shopping request into a draft mandate. The draft is checked against a schema and shown to the buyer, who signs it. The LLM output is never trusted on chain.
 - **The court** uses only on-chain facts: the ship claim hash, `shippedAt`, `shipBy`, and block time.
-- **Keys:** buyer and merchant ML-DSA keys are created and stored in the browser and never sent to the server. The relay route handler holds only the relayer and agent keys, from server env.
+- **Keys:** buyer and merchant ML-DSA keys are created and stored in the browser and never sent to the server. The relay route handler holds only the relayer key (the registered agent EOA), from server env.
 
 ## QoreChain technology used
 
@@ -126,7 +127,7 @@ flowchart LR
 |---|---|---|
 | Verify ML-DSA-87 signatures in contracts | `pqcVerify` precompile `0xâ€¦0a01` (typed call, return length checked) | [`contracts/src/PqcCall.sol`](contracts/src/PqcCall.sol#L13) |
 | Merchant must have a proven PQC key | `pqcKeyStatus` precompile `0xâ€¦0a02` | [`contracts/src/NirviaRegistry.sol`](contracts/src/NirviaRegistry.sol#L10) |
-| Agent may call only `openOrder` | `x/abstractaccount` authenticator, `MsgExecuteEVM` | [`src/lib/chain/server.ts`](src/lib/chain/server.ts#L123), [`scripts/chain/setup-agent.mjs`](scripts/chain/setup-agent.mjs) |
+| Only the agent named in the mandate can open the order, and it must be bonded in the Registry | `NirviaEscrow.openOrder` checks 1 and 5; relay sends from the registered relayer EOA | [`src/lib/relay/open-order.ts`](src/lib/relay/open-order.ts), [`scripts/chain/register-relayer-agent.mjs`](scripts/chain/register-relayer-agent.mjs). The `x/abstractaccount` allowlist (A5) is tested separately in [`scripts/chain/setup-agent.mjs`](scripts/chain/setup-agent.mjs) |
 | Narrow EVM access for the buyer wallet | EVM window (`allowedTargets`, `maxTxs`, `maxValue`, `blocks`) | [`src/lib/chain/burner.ts`](src/lib/chain/burner.ts#L104) |
 | Hybrid-signed Cosmos txs, PQC key registration | `@qorechain/sdk` 0.14.0 | [`src/lib/chain/burner.ts`](src/lib/chain/burner.ts), [`src/lib/chain/server.ts`](src/lib/chain/server.ts) |
 | ML-DSA-87 signing in the browser | `@qorechain/qoresign` 0.1.0 | [`src/lib/pq/sign.ts`](src/lib/pq/sign.ts) |
@@ -142,7 +143,7 @@ flowchart LR
 | The whole dispute rule | [`NirviaCourt.verdict`](contracts/src/NirviaCourt.sol#L81) | Pure function, fuzz-tested, no AI |
 | Dispute settles in the same tx | [`NirviaCourt.openDispute`](contracts/src/NirviaCourt.sol#L47) | No pending state, no arbiter |
 | Slashing and bond coverage | [`NirviaRegistry.sol#L117`](contracts/src/NirviaRegistry.sol#L117) | The fine comes from the merchant at fault; agents cannot exceed their bond |
-| Success is never assumed from "code 0" | [`src/lib/relay/classify.ts`](src/lib/relay/classify.ts#L8) | On QoreChain a failed `MsgExecuteEVM` can still return code 0 |
+| Success is never assumed from "code 0" | [`src/lib/relay/classify.ts`](src/lib/relay/classify.ts#L8) | The relay requires EVM receipt status 1 and re-reads the order from the chain. A failed `MsgExecuteEVM` on QoreChain can still return code 0, which is why the classifier checks it |
 | Dispute evidence rebuilt from chain and hash-checked | [`src/lib/chain/dispute.ts`](src/lib/chain/dispute.ts#L93) | The UI never sends bytes it has not matched to the escrow hashes |
 
 ## Run and test
@@ -175,8 +176,8 @@ The track asks for an autonomous agent whose spending and access limits are enfo
 - **The ship claim is the merchant's word.** It is signed and backed by the bond, but the contract does not prove that goods arrived. The court decides only objective facts: no claim, or a claim later than `shipBy`. Quality disputes ("wrong item") are out of scope.
 - **A slash below the minimum bond is permanent.** A merchant fined below 100 fUSD is suspended, and `topUpBond` does not lift the suspension ([`NirviaRegistry.sol#L122`](contracts/src/NirviaRegistry.sol#L122), [`#L132`](contracts/src/NirviaRegistry.sol#L132)). The test merchant in D1 is now suspended for this reason. A reinstatement path is not built.
 - **The agent's chain key is ed25519**, not post-quantum. Mandates, carts, ship claims and returns use ML-DSA-87.
-- **Relayer pays gas.** The agent account cannot be the fee payer on QoreChain, so a dedicated relayer with no rights over the agent account submits its transactions.
-- **Production relay path:** `openOrder` through the `x/abstractaccount` agent passes the allowlist and reaches the EVM, but a successful order on that exact path is not yet proven. The successful order above was sent by a registered agent EOA.
+- **Relayer is the agent.** The UI relay sends `openOrder` from the relayer EOA, registered as an agent in the Registry with a fUSD bond. It pays its own gas. The earlier design (a separate `x/abstractaccount` agent plus relayer) is not used by the UI.
+- **Relay path is an EOA, not `x/abstractaccount`.** The relay UI uses a registered agent EOA (the relayer) because an abstract account cannot hold an ML-DSA key yet, so it cannot be registered as an agent. See [`docs/evidence/relay-pqc-research.md`](docs/evidence/relay-pqc-research.md). The A5 allowlist test still covers the abstract-account rule on its own.
 - **Browser keys are not encrypted** (IndexedDB). Clearing site data loses them. The UI warns about this.
 - **No real merchant pilot yet.** The merchant on testnet is a test account.
 - **LLM eval is partial:** 17 of 30 parse cases attempted while the provider was busy; prompt-injection eval not run. See [`eval/results.md`](eval/results.md).
@@ -184,7 +185,7 @@ The track asks for an autonomous agent whose spending and access limits are enfo
 
 Roadmap, each with a "done when":
 - [ ] Dispute and return clicked through end to end from the web UI on testnet (the contract paths are proven by script above). Done when the UI-sent tx hashes are recorded in `docs/evidence/`.
-- [ ] Successful `openOrder` through the abstract-account relay. Done when a tx shows code 0, no failure event, and the order in escrow state.
+- [ ] `openOrder` through an `x/abstractaccount` agent. Blocked: the abstract account needs an ML-DSA key to register as an agent.
 - [ ] One real merchant completes 5 orders. Done when the 5 order IDs and ship claims are on testnet.
 
 ## Team, AI use, license
