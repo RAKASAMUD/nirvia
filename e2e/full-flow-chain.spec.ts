@@ -253,8 +253,9 @@ test.describe("alur pembeli lengkap di testnet", () => {
     expect(o.buyer.toLowerCase()).toBe(evm.toLowerCase());
     expect(o.merchant.toLowerCase()).toBe(MERCHANT2.toLowerCase());
 
-    const open2 = await cosmosTx(relay.txHash ?? "");
-    expect(open2.code).toBe(0);
+    // open-order dikirim RELAYER sebagai tx EVM biasa, jadi receipt dibaca lewat RPC EVM.
+    const open2 = await pub.getTransactionReceipt({ hash: (relay.txHash ?? "") as Hex });
+    expect(open2.status).toBe("success");
 
     ev.mandateHash = mandateMsg ? keccak256(mandateMsg) : null;
     ev.cartHash = cartMsg ? keccak256(cartMsg) : null;
@@ -263,7 +264,7 @@ test.describe("alur pembeli lengkap di testnet", () => {
     ev.fusd = envLocal("NEXT_PUBLIC_FUSD");
     ev.orderId = orderId;
     ev.orderOnChain = { state: o.state, stateLabel: "held in escrow", total: o.total.toString(), buyer: o.buyer, merchant: o.merchant };
-    txs.push({ step: "open-order (relay /api/relay/open-order)", type: "cosmos", hash: relay.txHash, code: open2.code, height: open2.height });
+    txs.push({ step: "open-order (relay, tx EVM dari RELAYER)", type: "evm", hash: relay.txHash, status: open2.status, block: Number(open2.blockNumber), from: open2.from });
     done.push("7 open-order on chain", "8 order status from chain");
     } finally {
       // Bukti publik ditulis walau alur berhenti di tengah, supaya langkah yang gagal tercatat apa adanya.

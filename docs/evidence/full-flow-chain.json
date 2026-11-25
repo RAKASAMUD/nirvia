@@ -1,52 +1,73 @@
 {
-  "at": "2026-11-25T04:28:24.147Z",
+  "at": "2026-11-25T05:21:00.145Z",
   "chain": "qorechain-diana",
   "chainId": 9800,
   "txs": [
     {
       "step": "fund-gas QOR (owner, Node)",
       "type": "cosmos",
-      "hash": "03161168A7528828BECBA7F14317D63262BE5827B02EB2A49097418213D0FD9A",
+      "hash": "4CB47837564FEF967F1F66C2EE06D9986DA09DB53DC7A3B90B681388143847FE",
       "code": 0,
-      "height": "10707611"
+      "height": "10710043"
     },
     {
       "step": "fund fUSD 3.0 (BUYER testnet, Node)",
       "type": "evm",
-      "hash": "0x581be6f78fcefdfda5393856300c0c2fce3ab532fa3cb66402b9da69599bf2b7",
+      "hash": "0x48ff9d89f5e1008f7d2746a88c7f1618e5c62e974d10dfb3f7760c3065513b16",
       "status": "success",
-      "block": 10707618
+      "block": 10710048
     },
     {
       "step": "register-pqc (UI burner)",
       "type": "cosmos",
-      "hash": "31E95E74A320485A8FADA4521476D9A4A38CDB0BEE59B06E285862D43902A192",
+      "hash": "E10A5E34CA306D8E40A68F44E371788DBCCF5354C7DC89463B0FD57A1C93A111",
       "code": 0,
-      "height": "10707623"
+      "height": "10710051"
     },
     {
       "step": "open-window fUSD-only (UI burner)",
       "type": "cosmos",
-      "hash": "EC699FFC8B11A99012549471FA16E8B324F27848F813DF89E25ED1D76BD7F7AE",
+      "hash": "AF4042A85F8F7441DF586A2067BC6B8CDF0FE4629A8C413451BF372BCF98EE2F",
       "code": 0,
-      "height": "10707626"
+      "height": "10710053"
     },
     {
       "step": "approve fUSD ke escrow (UI burner)",
       "type": "evm",
-      "hash": "0xaef8283a2f539db4fbd5a50f70ffb1d140bff999b8e9814837a959b1ef653eba",
+      "hash": "0x4a58d0e0f37a586d10f4fe870d43f16eeceabee97605c3e78fc5b8a9b3a890ce",
       "status": "success",
-      "block": 10707639
+      "block": 10710086
+    },
+    {
+      "step": "open-order (relay, tx EVM dari RELAYER)",
+      "type": "evm",
+      "hash": "0x4403f348b6796761a1860db0683430b237d9a817673787e80093d06993fd0c47",
+      "status": "success",
+      "block": 10710096,
+      "from": "0xb21cc70fa7f529ce36ea064149cdef549925bc96"
     }
   ],
-  "draftText": "Buy 1 item for at most 2,999999 fUSD only from 0xEffE2A5b…6eB38Fd8, must be size=M, color=putih, ship by 28 Nov 2026, 11.29. Offer valid until 25 Nov 2027, 11.29.",
-  "burnerEvm": "0x4165Cf3A70428a764EA95090F444f29a300B5Bf4",
-  "burnerQor": "qor1g9ju7wnsg298vn4f2zg0g38jngcqkkl5pede8c",
-  "product": "MATCHING PRODUCT\n\nKaos katun ukuran M\n\nTest store (team-managed, not a pilot merchant) · 0xEffE2A5b…6eB38Fd8\n\n2 fUSD · 1 × 2 fUSD\n\nsize=M\ncolor=putih\n\nAgent note (from the model, not checked by the contract): Produk memenuhi atribut size M dan color putih, serta harga 2000000 yang tidak melebihi batas maxUnitPrice 2000000.",
+  "draftText": "Buy 1 item for at most 3 fUSD only from 0xEffE2A5b…6eB38Fd8, must be size=M, ship by 28 Nov 2026, 12.27. Offer valid until 28 Nov 2026, 12.27.",
+  "burnerEvm": "0x42e3d46683867270d0c1c152b686bE7D662541B9",
+  "burnerQor": "qor1gt3age5rsee8p5xpc9ftdp4704nz2sdexj3tzr",
+  "product": "MATCHING PRODUCT\n\nKaos katun ukuran M\n\nTest store (team-managed, not a pilot merchant) · 0xEffE2A5b…6eB38Fd8\n\n2 fUSD · 1 × 2 fUSD\n\nsize=M\ncolor=putih\n\nAgent note (from the model, not checked by the contract): Produk memiliki size M yang dibutuhkan dan harga 2000000 yang lebih rendah dari batas maksimal unit price 3000000.",
   "openOrderResponse": {
-    "status": "failed",
-    "txHash": "8600935751E4B77EB5C3ADE5491064445268A7BDC2864207FABF4B0A27348C5D",
-    "reason": "code 0 but event abstractaccount_execution_failed is present; outcome=execution-failed"
+    "status": "ok",
+    "txHash": "0x4403f348b6796761a1860db0683430b237d9a817673787e80093d06993fd0c47",
+    "reason": "success: outcome ok, order Open, escrow balance matches"
+  },
+  "mandateHash": "0x7b4dfc59d7b7aa4c39d37a77bf6b037dd5805370239dbebe9bddbee0d8d2c541",
+  "cartHash": "0x4209f5ecc14864036591ed2c148b787a445dd6ed8fc81ca6507c793f2a1c52f3",
+  "merchant": "0xEffE2A5bE1AaF5E19358D989C2adFD6B6eB38Fd8",
+  "escrow": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64",
+  "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+  "orderId": "9",
+  "orderOnChain": {
+    "state": 1,
+    "stateLabel": "held in escrow",
+    "total": "2000000",
+    "buyer": "0x42e3d46683867270d0c1c152b686bE7D662541B9",
+    "merchant": "0xEffE2A5bE1AaF5E19358D989C2adFD6B6eB38Fd8"
   },
   "stepsReached": [
     "1 burner key",
@@ -56,6 +77,8 @@
     "4 product card (LLM nyata)",
     "5 approve escrow (tx nyata)",
     "6 cart signed by merchant",
-    "7a cart verified card"
+    "7a cart verified card",
+    "7 open-order on chain",
+    "8 order status from chain"
   ]
 }
