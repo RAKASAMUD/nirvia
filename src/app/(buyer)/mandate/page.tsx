@@ -295,7 +295,7 @@ function MandatePageInner() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           merchant: proposal.merchant, intentHash: keccak256(signed.mandateMsg), sku: proposal.sku, title: proposal.title,
-          qty: proposal.qty, total: proposal.total, unitPrice: proposal.unitPrice, attributes: proposal.attributes ?? {}, shipBy: proposal.shipBy,
+          qty: proposal.qty, total: proposal.total, unitPrice: proposal.unitPrice, attributes: draft?.requiredAttributes ?? {}, shipBy: proposal.shipBy,
         }),
       });
       const body = await res.json().catch(() => ({}));

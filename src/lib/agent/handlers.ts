@@ -118,7 +118,8 @@ export async function selectCart(input: unknown, llm: LlmClient, opts: HandlerOp
     total: total.toString(),
     unitPrice: unit.toString(),
     qty: mandate.quantity,
-    attributesHash: attributesHashOf(item.attributes),
+    // Escrow menuntut hash atribut keranjang sama persis dengan hash atribut mandat (bukan semua atribut produk).
+    attributesHash: attributesHashOf(mandate.requiredAttributes),
     shipBy: mandate.deliverBy,
     reason: pick.data.reason,
   });

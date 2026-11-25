@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as parse } from "@/app/api/agent/parse/route";
 import { POST as select } from "@/app/api/agent/select/route";
+import { attributesHashOf } from "@/lib/mandate/encode";
 
 // Route LLM diuji dengan provider palsu dan katalog tetap. Tanpa jaringan ke chain (modul server di-mock).
 const ADDR_A = "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
@@ -85,6 +86,14 @@ describe("dengan provider palsu (LLM_PROVIDER=fake)", () => {
     expect(body.proposal.merchant).toBe(ADDR_A);
     expect(body.signed).toBeUndefined();
     expect(body.txHash).toBeUndefined();
+  });
+
+  test("select: attributesHash usulan = hash atribut mandat, bukan hash semua atribut produk (kontrak menuntut sama persis)", async () => {
+    vi.stubEnv("FAKE_LLM_REPLY", JSON.stringify({ merchantId: "toko-a", sku: "kaos-M", reason: "termurah" }));
+    const res = await select(req("/api/agent/select", { mandate: validDraft }));
+    const { proposal } = await res.json();
+    // Produk punya size dan color, mandat hanya meminta size. Escrow membandingkan hash keranjang dengan hash mandat.
+    expect(proposal.attributesHash).toBe(attributesHashOf(validDraft.requiredAttributes));
   });
 
   test("select: body tanpa mandate = 400", async () => {
