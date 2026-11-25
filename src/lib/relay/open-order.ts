@@ -1,18 +1,17 @@
 import { decodeAbiParameters, encodeFunctionData, keccak256, isAddressEqual, type Hex } from "viem";
 import { cartTuple, erc20BalanceAbi, escrowRelayAbi, mandateTuple } from "./abi";
 import { decideOpenOrder, type TxOutcome } from "./decide";
-import { evmClient, executeAsAgent, keyBundle } from "../chain/server";
+import { evmClient, executeAsRelayer, keyBundle } from "../chain/server";
 
 const CHAIN_ID_EVM = 9800n;
-const SIGNED_GAS = 900000;
+// Gas tetap untuk openOrder (dua verifikasi ML-DSA lewat precompile). Bukan argumen dari klien.
+const OPEN_ORDER_GAS = 1_500_000n;
 
 export type OpenOrderBody = { mandateMsg: Hex; mandateSig: Hex; buyerPk: Hex; cartMsg: Hex; cartSig: Hex };
 
 export type RelayEnv = {
   escrow: Hex;
   token: Hex;
-  agentAddress: string; // akun abstrak agent (qor1...)
-  agentSeedHex: string; // seed ed25519 agent
   relayerPrivateKey: string;
   relayerPqcSeed: string;
 };
@@ -47,7 +46,7 @@ async function readOrderAt(escrow: Hex, cartHash: Hex, height: bigint) {
 
 export async function relayOpenOrder(body: OpenOrderBody, env: RelayEnv): Promise<RelayResult> {
   // Dekode dan periksa domain. Relay tidak pernah menerima penerima atau jumlah dari klien (aturan R1/R2).
-  let mandate: { escrow: string; chainId: bigint; buyer: string };
+  let mandate: { escrow: string; chainId: bigint; buyer: string; agent: string };
   let cart: { escrow: string; chainId: bigint; merchant: string; total: bigint };
   try {
     [mandate] = decodeAbiParameters([mandateTuple], body.mandateMsg) as unknown as [typeof mandate];
@@ -68,20 +67,22 @@ export async function relayOpenOrder(body: OpenOrderBody, env: RelayEnv): Promis
     args: [body.mandateMsg, body.mandateSig, body.buyerPk, body.cartMsg, body.cartSig],
   });
 
+  // Escrow menolak kalau pengirim bukan agent yang ditunjuk mandat. Cek dulu supaya tidak membuang gas dan jendela.
+  if (mandate.agent.toLowerCase() !== relayer.evm.toLowerCase()) {
+    return { http: 422, body: { status: "failed", reason: "mandate agent is not the relayer wallet" } };
+  }
+
   // Kirim sekali. Tidak ada retry otomatis untuk tx uang.
-  const res = await executeAsAgent({
-    agentSeedHex: env.agentSeedHex, account: env.agentAddress, to: env.escrow, dataHex: data, signedGas: SIGNED_GAS, relayer,
-  });
+  const res = await executeAsRelayer({ relayer, to: env.escrow, data, gas: OPEN_ORDER_GAS });
   if (res.stage === "timeout") {
     return { http: 202, body: { status: "pending", txHash: res.txhash, reason: "tx not included in a block within the wait limit" } };
   }
-  if (res.stage === "checktx") {
-    return { http: 422, body: { status: "failed", txHash: res.txhash, reason: `tx ditolak sebelum blok, code ${res.code}: ${res.log ?? ""}` } };
+  if (res.stage === "rejected") {
+    return { http: 422, body: { status: "failed", ...(res.txhash ? { txHash: res.txhash } : {}), reason: `tx not sent or rejected: ${res.log ?? ""}` } };
   }
 
-  const outcome: TxOutcome = res.code !== 0
-    ? "tx-rejected"
-    : res.events.some((e) => e.type === "abstractaccount_execution_failed") ? "execution-failed" : "execution-ok";
+  // Receipt EVM nyata ada karena tx dikirim langsung dari RELAYER (bukan lewat MsgExecuteEVM).
+  const outcome: TxOutcome = res.receiptStatus === "success" ? "execution-ok" : "execution-failed";
 
   const height = BigInt(res.height ?? "0");
   const before = await evmClient.readContract({
@@ -93,7 +94,7 @@ export async function relayOpenOrder(body: OpenOrderBody, env: RelayEnv): Promis
   const { orderId, order } = await readOrderAt(env.escrow, cartHash, height);
 
   const d = decideOpenOrder({
-    tx: { code: res.code, events: res.events.map((e) => e.type), outcome },
+    tx: { code: 0, events: [], outcome },
     expected: { buyer: mandate.buyer, merchant: cart.merchant, total: cart.total },
     chain: { orderId, order, escrowDelta: after - before },
   });

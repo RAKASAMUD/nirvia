@@ -2,29 +2,30 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { encodeAbiParameters, type Hex } from "viem";
 import { cartTuple, mandateTuple } from "@/lib/relay/abi";
 import { relayOpenOrder, type RelayEnv } from "@/lib/relay/open-order";
-import { evmClient, executeAsAgent } from "@/lib/chain/server";
+import { evmClient, executeAsRelayer } from "@/lib/chain/server";
 import { POST } from "@/app/api/relay/open-order/route";
 
 // Chain di-mock: tidak ada panggilan jaringan. Yang diuji adalah cabang keputusan dan pemetaan HTTP.
 vi.mock("@/lib/chain/server", () => ({
   evmClient: { readContract: vi.fn() },
-  executeAsAgent: vi.fn(),
-  keyBundle: vi.fn(() => ({ cosmos: "qor1relayer" })),
+  executeAsRelayer: vi.fn(),
+  keyBundle: vi.fn(() => ({ cosmos: "qor1relayer", evm: "0x" + "ee".repeat(20) })),
 }));
 
 const ESCROW = "0x5c817a22039d1f3f1fc4f85a7a214aa35ac74c4f" as Hex;
 const TOKEN = "0x81002be9d3161cde8c99dfb141931a2cec495b3e" as Hex;
 const BUYER = ("0x" + "b0".repeat(20)) as Hex;
 const MERCHANT = ("0x" + "e1".repeat(20)) as Hex;
+const RELAYER = ("0x" + "ee".repeat(20)) as Hex; // sama dengan evm dari keyBundle yang di-mock
 const env: RelayEnv = {
-  escrow: ESCROW, token: TOKEN, agentAddress: "qor1agent", agentSeedHex: "11".repeat(32),
+  escrow: ESCROW, token: TOKEN,
   relayerPrivateKey: "0x" + "22".repeat(32), relayerPqcSeed: "33".repeat(32),
 };
 const H = "0x" + "aa".repeat(32) as Hex;
 
-function bodyFor(over: { escrow?: Hex; total?: bigint } = {}) {
+function bodyFor(over: { escrow?: Hex; total?: bigint; agent?: Hex } = {}) {
   const mandate = {
-    escrow: over.escrow ?? ESCROW, chainId: 9800n, buyer: BUYER, agent: ("0x" + "a6".repeat(20)) as Hex,
+    escrow: over.escrow ?? ESCROW, chainId: 9800n, buyer: BUYER, agent: over.agent ?? RELAYER,
     buyerKeyHash: H, maxTotal: 3_000_000n, maxUnitPrice: 3_000_000n, quantity: 1, merchantAllowlist: [] as Hex[],
     attributesHash: H, deliverBy: 1795000000n, expiry: 1794990000n, nonce: H,
   };
@@ -61,23 +62,23 @@ function mockChain(opts: { orderId?: bigint; state?: number; total?: bigint; buy
 }
 
 function txOk(overrides: Record<string, unknown> = {}) {
-  return { stage: "delivered", code: 0, txhash: "ABC123", height: "100", events: [], ...overrides };
+  return { stage: "delivered", txhash: "ABC123", height: "100", receiptStatus: "success", ...overrides };
 }
 
 describe("relayOpenOrder: cabang keputusan", () => {
-  beforeEach(() => { vi.mocked(executeAsAgent).mockReset(); vi.mocked(evmClient.readContract).mockReset(); });
+  beforeEach(() => { vi.mocked(executeAsRelayer).mockReset(); vi.mocked(evmClient.readContract).mockReset(); });
   afterEach(() => { vi.useRealTimers(); });
 
   test("semua benar = 200 ok dengan orderId", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue(txOk() as never);
+    vi.mocked(executeAsRelayer).mockResolvedValue(txOk() as never);
     mockChain();
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(200);
     expect(r.body).toMatchObject({ status: "ok", txHash: "ABC123", orderId: "5" });
   });
 
-  test("outcome execution-failed (event abstractaccount_execution_failed) = 422, bukan ok", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue(txOk({ events: [{ type: "abstractaccount_execution_failed", attrs: {} }] }) as never);
+  test("receipt EVM reverted = 422 execution-failed, bukan ok", async () => {
+    vi.mocked(executeAsRelayer).mockResolvedValue(txOk({ receiptStatus: "reverted" }) as never);
     mockChain();
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(422);
@@ -85,16 +86,23 @@ describe("relayOpenOrder: cabang keputusan", () => {
     expect(r.body.reason).toContain("execution-failed");
   });
 
-  test("code bukan 0 = 422 dengan alasan code", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue(txOk({ code: 10 }) as never);
-    mockChain();
+  test("tx tidak terkirim atau ditolak (window gagal, RPC menolak) = 422 dengan alasan", async () => {
+    vi.mocked(executeAsRelayer).mockResolvedValue({ stage: "rejected", txhash: "", log: "nonce too low" } as never);
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(422);
-    expect(r.body.reason).toContain("10");
+    expect(r.body.reason).toContain("nonce too low");
+    expect(r.body).not.toHaveProperty("txHash");
+  });
+
+  test("agent di mandat bukan wallet RELAYER = 422, tx tidak dikirim", async () => {
+    const r = await relayOpenOrder(bodyFor({ agent: ("0x" + "a6".repeat(20)) as Hex }), env);
+    expect(r.http).toBe(422);
+    expect(r.body.reason).toContain("relayer");
+    expect(executeAsRelayer).not.toHaveBeenCalled();
   });
 
   test("state mismatch (buyer di order berbeda) = 422", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue(txOk() as never);
+    vi.mocked(executeAsRelayer).mockResolvedValue(txOk() as never);
     mockChain({ buyer: ("0x" + "99".repeat(20)) as Hex });
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(422);
@@ -102,7 +110,7 @@ describe("relayOpenOrder: cabang keputusan", () => {
   });
 
   test("saldo escrow tidak naik tepat total = 422", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue(txOk() as never);
+    vi.mocked(executeAsRelayer).mockResolvedValue(txOk() as never);
     mockChain({ escrowAfter: 1_000_000n });
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(422);
@@ -110,7 +118,7 @@ describe("relayOpenOrder: cabang keputusan", () => {
   }, 20000);
 
   test("order belum terbaca setelah beberapa percobaan = 202 pending, bukan ok", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue(txOk() as never);
+    vi.mocked(executeAsRelayer).mockResolvedValue(txOk() as never);
     mockChain({ orderId: 0n });
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(202);
@@ -118,29 +126,22 @@ describe("relayOpenOrder: cabang keputusan", () => {
   }, 30000);
 
   test("tx belum masuk blok dalam batas tunggu = 202 pending", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue({ stage: "timeout", code: -1, txhash: "T1", events: [] } as never);
+    vi.mocked(executeAsRelayer).mockResolvedValue({ stage: "timeout", txhash: "T1" } as never);
     const r = await relayOpenOrder(bodyFor(), env);
     expect(r.http).toBe(202);
     expect(r.body.txHash).toBe("T1");
   });
 
-  test("tx ditolak saat CheckTx = 422", async () => {
-    vi.mocked(executeAsAgent).mockResolvedValue({ stage: "checktx", code: 11, txhash: "C1", log: "replay", events: [] } as never);
-    const r = await relayOpenOrder(bodyFor(), env);
-    expect(r.http).toBe(422);
-    expect(r.body.reason).toContain("11");
-  });
-
   test("escrow di pesan tidak cocok dengan kontrak = 422, tx tidak dikirim", async () => {
     const r = await relayOpenOrder(bodyFor({ escrow: ("0x" + "11".repeat(20)) as Hex }), env);
     expect(r.http).toBe(422);
-    expect(executeAsAgent).not.toHaveBeenCalled();
+    expect(executeAsRelayer).not.toHaveBeenCalled();
   });
 
   test("pesan tidak bisa didekode = 422, tx tidak dikirim", async () => {
     const r = await relayOpenOrder({ ...bodyFor(), cartMsg: "0x1234" as Hex }, env);
     expect(r.http).toBe(422);
-    expect(executeAsAgent).not.toHaveBeenCalled();
+    expect(executeAsRelayer).not.toHaveBeenCalled();
   });
 });
 
@@ -150,7 +151,7 @@ describe("POST /api/relay/open-order: validasi dan konfigurasi", () => {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mandateMsg: "bukan-hex" }),
     }));
     expect(res.status).toBe(400);
-    expect(executeAsAgent).not.toHaveBeenCalled();
+    expect(executeAsRelayer).not.toHaveBeenCalled();
   });
 
   test("konfigurasi kurang = 503, hanya nama variabel yang disebut", async () => {

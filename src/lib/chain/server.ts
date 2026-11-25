@@ -1,10 +1,10 @@
 // Klien chain untuk server saja (route handler). Port dari scripts/chain/lib/chain.mjs dan agent.mjs yang sudah
 // dipakai di testnet. Kunci dibaca dari env server dan tidak pernah dikirim ke klien.
 import { secp256k1 } from "@noble/curves/secp256k1";
-import { ed25519 } from "@noble/curves/ed25519";
 import { keccak_256 } from "@noble/hashes/sha3";
 import * as sdk from "@qorechain/sdk";
-import { createPublicClient, http, hexToBytes, bytesToHex } from "viem";
+import { createPublicClient, createWalletClient, http, hexToBytes, bytesToHex, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 
 export const CHAIN_ID = "qorechain-diana";
 export const REST = "https://api-testnet.qore.host";
@@ -125,29 +125,41 @@ export function signTx(keys: KeyBundle, messages: unknown[], gasLimit: number, a
   } as never);
 }
 
-// Agent (ed25519, authenticator "evm") mengirim MsgExecuteEVM. Penandatangan tx = relayer (keys).
-// Sumber untuk klasifikasi outcome sama dengan matriks A5: event abstractaccount_execution_failed.
-export async function executeAsAgent(opts: {
-  agentSeedHex: string;
-  account: string;
-  to: string;
-  dataHex: string;
-  signedGas: number;
-  relayer: KeyBundle;
-}): Promise<SendResult> {
-  const seed = unhex(opts.agentSeedHex);
-  const pub32 = ed25519.getPublicKey(seed);
-  const dataBytes = unhex(opts.dataHex);
-  const nonce = (await sdk.fetchAuthNonce({ rest: REST, address: opts.account, pubkey: pub32 } as never) as { nonce: bigint }).nonce;
-  const digest = sdk.evmAuthSignBytesV2({
-    chainId: CHAIN_ID, account: opts.account, pubkey: pub32, to: opts.to, value: "0", data: dataBytes, nonce, gasLimit: opts.signedGas,
-  } as never);
-  const signature = ed25519.sign(digest as Uint8Array, seed);
-  const msg = sdk.executeEvmMsg({
-    relayer: opts.relayer.cosmos, account: opts.account, scheme: "ed25519", pubkey: pub32, signature,
-    to: opts.to, value: "0", data: dataBytes, gasLimit: opts.signedGas, nonce,
-  } as never);
-  return sendTx(opts.relayer, [msg], opts.signedGas + TX_GAS_OVERHEAD);
+export type RelayerEvmResult = {
+  stage: "delivered" | "rejected" | "timeout";
+  txhash: string;
+  height?: string;
+  receiptStatus?: "success" | "reverted";
+  log?: string;
+};
+
+// Pastikan RELAYER punya jendela EVM hidup yang hanya boleh memanggil `target` (1 tx). Dibuka lewat tx Cosmos hybrid ML-DSA.
+async function ensureRelayerWindow(relayer: KeyBundle, target: string): Promise<{ ok: true } | { ok: false; log: string }> {
+  const w = await (await fetch(`${REST}/qorechain/pqc/v1/evm_window/${relayer.cosmos}`, { headers: UA })).json();
+  if (w.live === true && Number(w.remaining_txs ?? 0) >= 1) return { ok: true };
+  const msg = sdk.msg.pqc.openEvmWindow({ sender: relayer.cosmos, blocks: "300", maxTxs: "1", maxValue: "1000000", nativeOnly: false, allowedTargets: [target] } as never);
+  const r = await sendTx(relayer, [msg], 400000);
+  return r.code === 0 && r.stage === "delivered" ? { ok: true } : { ok: false, log: `open window code ${r.code}: ${r.log ?? ""}` };
+}
+
+// Relay: RELAYER (agent EOA terdaftar di Registry) mengirim tx EVM langsung ke `to`. Dikirim sekali, tanpa retry.
+// Penerima dan jumlah hanya berasal dari calldata yang sudah ditandatangani; di sini tidak ada argumen jumlah.
+export async function executeAsRelayer(opts: { relayer: KeyBundle; to: Hex; data: Hex; gas: bigint }): Promise<RelayerEvmResult> {
+  const win = await ensureRelayerWindow(opts.relayer, opts.to);
+  if (!win.ok) return { stage: "rejected", txhash: "", log: win.log };
+  const wallet = createWalletClient({ account: privateKeyToAccount(opts.relayer.privateKey), chain: evmClient.chain, transport: http(EVM_RPC) });
+  let hash: Hex;
+  try {
+    hash = await wallet.sendTransaction({ to: opts.to, data: opts.data, gas: opts.gas, value: 0n });
+  } catch (e) {
+    return { stage: "rejected", txhash: "", log: String((e as { shortMessage?: string }).shortMessage ?? "send failed").slice(0, 300) };
+  }
+  try {
+    const rc = await evmClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
+    return { stage: "delivered", txhash: hash, height: rc.blockNumber.toString(), receiptStatus: rc.status };
+  } catch {
+    return { stage: "timeout", txhash: hash };
+  }
 }
 
 export { bytesToHex };

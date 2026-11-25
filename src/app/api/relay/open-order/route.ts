@@ -15,8 +15,6 @@ const Body = z.object({
 const REQUIRED_ENV = [
   "NEXT_PUBLIC_ESCROW",
   "NEXT_PUBLIC_FUSD",
-  "AGENT_ADDRESS",
-  "AGENT_ED25519_SEED",
   "RELAYER_PRIVATE_KEY",
   "RELAYER_PQC_SEED",
 ] as const;
@@ -28,8 +26,6 @@ function readEnv(): { env: RelayEnv } | { missing: string[] } {
     env: {
       escrow: process.env.NEXT_PUBLIC_ESCROW as `0x${string}`,
       token: process.env.NEXT_PUBLIC_FUSD as `0x${string}`,
-      agentAddress: process.env.AGENT_ADDRESS as string,
-      agentSeedHex: process.env.AGENT_ED25519_SEED as string,
       relayerPrivateKey: process.env.RELAYER_PRIVATE_KEY as string,
       relayerPqcSeed: process.env.RELAYER_PQC_SEED as string,
     },
