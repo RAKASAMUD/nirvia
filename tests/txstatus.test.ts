@@ -24,10 +24,21 @@ describe("txOutcome", () => {
 });
 
 describe("fmtFusd", () => {
-  test("6 desimal, tanpa nol berlebih, angka besar tetap utuh", () => {
+  test("koma ribuan, titik desimal, 2 desimal, tanpa nol berlebih", () => {
     expect(fmtFusd(100000000n)).toBe("100 fUSD");
-    expect(fmtFusd(1500000n)).toBe("1,5 fUSD");
-    expect(fmtFusd(123456789012345678n)).toBe("123.456.789.012,345678 fUSD");
+    expect(fmtFusd(1500000n)).toBe("1.5 fUSD");
+    expect(fmtFusd(1234567890000n)).toBe("1,234,567.89 fUSD");
     expect(fmtFusd(0n)).toBe("0 fUSD");
+  });
+
+  test("dibulatkan wajar: 2.999999 menjadi 3, 2.994999 menjadi 2.99", () => {
+    expect(fmtFusd(2999999n)).toBe("3 fUSD");
+    expect(fmtFusd(2994999n)).toBe("2.99 fUSD");
+    expect(fmtFusd(2995000n)).toBe("3 fUSD");
+  });
+
+  test("nilai kecil bukan nol tidak tampil sebagai 0", () => {
+    expect(fmtFusd(1n)).toBe("<0.01 fUSD");
+    expect(fmtFusd(-1500000n)).toBe("-1.5 fUSD");
   });
 });
