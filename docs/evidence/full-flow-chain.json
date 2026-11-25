@@ -1,0 +1,61 @@
+{
+  "at": "2026-11-25T04:28:24.147Z",
+  "chain": "qorechain-diana",
+  "chainId": 9800,
+  "txs": [
+    {
+      "step": "fund-gas QOR (owner, Node)",
+      "type": "cosmos",
+      "hash": "03161168A7528828BECBA7F14317D63262BE5827B02EB2A49097418213D0FD9A",
+      "code": 0,
+      "height": "10707611"
+    },
+    {
+      "step": "fund fUSD 3.0 (BUYER testnet, Node)",
+      "type": "evm",
+      "hash": "0x581be6f78fcefdfda5393856300c0c2fce3ab532fa3cb66402b9da69599bf2b7",
+      "status": "success",
+      "block": 10707618
+    },
+    {
+      "step": "register-pqc (UI burner)",
+      "type": "cosmos",
+      "hash": "31E95E74A320485A8FADA4521476D9A4A38CDB0BEE59B06E285862D43902A192",
+      "code": 0,
+      "height": "10707623"
+    },
+    {
+      "step": "open-window fUSD-only (UI burner)",
+      "type": "cosmos",
+      "hash": "EC699FFC8B11A99012549471FA16E8B324F27848F813DF89E25ED1D76BD7F7AE",
+      "code": 0,
+      "height": "10707626"
+    },
+    {
+      "step": "approve fUSD ke escrow (UI burner)",
+      "type": "evm",
+      "hash": "0xaef8283a2f539db4fbd5a50f70ffb1d140bff999b8e9814837a959b1ef653eba",
+      "status": "success",
+      "block": 10707639
+    }
+  ],
+  "draftText": "Buy 1 item for at most 2,999999 fUSD only from 0xEffE2A5b…6eB38Fd8, must be size=M, color=putih, ship by 28 Nov 2026, 11.29. Offer valid until 25 Nov 2027, 11.29.",
+  "burnerEvm": "0x4165Cf3A70428a764EA95090F444f29a300B5Bf4",
+  "burnerQor": "qor1g9ju7wnsg298vn4f2zg0g38jngcqkkl5pede8c",
+  "product": "MATCHING PRODUCT\n\nKaos katun ukuran M\n\nTest store (team-managed, not a pilot merchant) · 0xEffE2A5b…6eB38Fd8\n\n2 fUSD · 1 × 2 fUSD\n\nsize=M\ncolor=putih\n\nAgent note (from the model, not checked by the contract): Produk memenuhi atribut size M dan color putih, serta harga 2000000 yang tidak melebihi batas maxUnitPrice 2000000.",
+  "openOrderResponse": {
+    "status": "failed",
+    "txHash": "8600935751E4B77EB5C3ADE5491064445268A7BDC2864207FABF4B0A27348C5D",
+    "reason": "code 0 but event abstractaccount_execution_failed is present; outcome=execution-failed"
+  },
+  "stepsReached": [
+    "1 burner key",
+    "2 draft mandate (LLM nyata)",
+    "burner funded+registered+window",
+    "3 mandate signed",
+    "4 product card (LLM nyata)",
+    "5 approve escrow (tx nyata)",
+    "6 cart signed by merchant",
+    "7a cart verified card"
+  ]
+}

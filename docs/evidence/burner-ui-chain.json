@@ -1,27 +1,27 @@
 {
-  "at": "2026-11-20T08:19:05.893Z",
+  "at": "2026-11-25T04:32:57.451Z",
   "chain": "qorechain-diana",
   "note": "tx nyata dari UI burner. Mandat diuji dengan draft tiruan karena provider LLM tidak menjawab.",
-  "burnerEvm": "0x20446AfC1B72e7D1ef75e7f0D5288EE84Ad28D01",
-  "burnerQor": "qor1ypzx4lqmwtnarmm4ulcd22ywap9d9rgpq4cahn",
-  "fusd": null,
-  "escrow": null,
+  "burnerEvm": "0x5b50be0B57aB8D8ca650D742F6Df27790E310f05",
+  "burnerQor": "qor1tdgtuz6h4wxcefjs6ap0dhe80y8rzrc97pp6wr",
+  "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+  "escrow": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64",
   "txs": [
     {
       "step": "fund-gas (owner, Node)",
-      "hash": "B0678BD9AB43C1BE1B747C4777DD13FC7167B330728C62B47154B818A15419C8"
+      "hash": "BF6A57B80A2187E36D75F95D6D7E7F5B39EFF6FDAB728A563F5B593C422F1DF2"
     },
     {
       "step": "register-pqc (UI burner)",
-      "hash": "EB8FA6CAB5A442157F0C97087896ED883805994909789A18A259008BB9468872"
+      "hash": "88F67C46452DE6E029BAA8989FC9FC5598FE86EAA17860B5B64DA3706232830B"
     },
     {
       "step": "open-window fUSD-only, 1 tx, 0.1 QOR (UI burner)",
-      "hash": "36C0BFF1EEE8E4E22D81C21D5F9D1EBD8D8A98B3D714B8DEE2C040F2E0EA8D4C"
+      "hash": "D6204CE37E0FA64A6C3959801323268DE12336DC22C30918ED938668177634AB"
     },
     {
       "step": "approve fUSD ke escrow (UI burner)",
-      "hash": "0xc26e3b8f94d8be9d9c251548cf0faeee3b96f9e66890541d349c766d1412c884"
+      "hash": "0xa070be33d03734d773539c6f67c8bc9982aa3108fa50f4f7d556114033b72fa9"
     }
   ],
   "windowAfter": "tertutup"
