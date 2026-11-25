@@ -37,7 +37,9 @@ test("permintaan keranjang: merchant tanda tangan, pembeli menerima dan memverif
 
   // Pembeli menerima keranjang dari antrean (polling) dan memverifikasinya.
   await expect(buyer.getByTestId("verified-card")).toContainText("CART VERIFIED", { timeout: 30_000 });
-  await expect(buyer.getByRole("button", { name: "Accept offer" })).toBeEnabled();
+  await expect(buyer.getByRole("button", { name: /Accept and lock/ })).toBeEnabled();
+  await buyer.setViewportSize({ width: 1440, height: 900 });
+  await buyer.screenshot({ path: "docs/screenshots/impl/ui2-buyer-verified-1440.png", fullPage: true });
 });
 
 test("mode tamu: antrean terlihat, tombol tanda tangan nonaktif", async ({ page }) => {

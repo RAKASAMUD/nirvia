@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { keccak256, toHex, type Hex } from "viem";
 import { generateBuyerKey, signMandate, type BuyerKey } from "@/lib/pq/sign";
@@ -74,6 +74,8 @@ function MandatePageInner() {
   const [linkInput, setLinkInput] = useState("");
   const [relayMsg, setRelayMsg] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [approveTx, setApproveTx] = useState<Hex | null>(null);
   const shownVerified = useRef(false);
 
   const add = (kind: Kind, t?: string, cta?: "key") => setItems((l) => [...l, { id: nextId.current++, kind, text: t, cta }]);
@@ -366,6 +368,30 @@ function MandatePageInner() {
         </div>
       );
 
+    // Setelah keranjang diverifikasi, langkah yang sudah lewat jadi baris ringkas.
+    const collapsed = items.some((i) => i.kind === "verified");
+    if (kind === "draft" && draft && signed && collapsed)
+      return (
+        <div className={s.doneRow} data-testid="mandate-signed-row">
+          <span className={s.doneLeft}>
+            <span className={s.doneCheck} aria-hidden="true">✓</span>
+            <span>Mandate signed · at most {fmtFusd(BigInt(draft.maxTotal))}{attrs ? ` · ${attrs.replace(/=/g, " ")}` : ""} · ship by <LocalTime unix={draft.deliverBy} /></span>
+          </span>
+          <span className={s.doneMeta}>ML-DSA-87</span>
+        </div>
+      );
+
+    if (kind === "approve" && mandate && approved && collapsed)
+      return (
+        <div className={s.doneRow} data-testid="escrow-approved-row">
+          <span className={s.doneLeft}>
+            <span className={s.doneCheck} aria-hidden="true">✓</span>
+            <span>Escrow approved for {fmtFusd(mandate.maxTotal)}</span>
+          </span>
+          {approveTx && <span className={s.doneMeta}><HashValue value={approveTx} label="tx" /></span>}
+        </div>
+      );
+
     if (kind === "draft" && draft)
       return (
         <div className={`${s.card} ${s.cardStrong}`}>
@@ -459,7 +485,7 @@ function MandatePageInner() {
           <p className={s.cardText}>
             Approve the fUSD cap to escrow from the burner wallet. Its EVM address must be the buyer in your signed mandate, and the EVM window must be open.
           </p>
-          <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} onApproved={() => setApproved(true)} />
+          <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} onApproved={(h) => { setApproveTx(h); setApproved(true); }} />
         </div>
       );
 
@@ -490,27 +516,75 @@ function MandatePageInner() {
         </div>
       );
 
-    if (kind === "verified")
+    if (kind === "verified") {
+      const full = !!(check?.sigOk && check.total !== undefined && check.qty !== undefined && check.merchant);
+      const has = (msg: string) => problems.includes(msg);
+      const checks: { label: string; ok: boolean | null; value: ReactNode }[] = [];
+      if (full && check && draft) {
+        const sameAttrs = proposal && check.attributesHash ? check.attributesHash.toLowerCase() === proposal.attributesHash.toLowerCase() : null;
+        const inTime = check.shipBy !== undefined ? check.shipBy <= BigInt(draft.deliverBy) : null;
+        checks.push(
+          { label: "Store is in your mandate", ok: !has("The merchant in this cart is not in your mandate."), value: shortHex(check.merchant ?? "") },
+          {
+            label: "Price under your limit",
+            ok: !has("The cart total is above your cap.") && !has("The unit price is above your cap."),
+            value: `${fmtFusdNumber(check.total ?? 0n)} ≤ ${fmtFusdNumber(BigInt(draft.maxTotal))}`,
+          },
+          { label: "Attributes match", ok: sameAttrs, value: attrs ? attrs.replace(/=/g, " = ") : "-" },
+          { label: "Ships in time", ok: inTime, value: check.shipBy !== undefined ? <>by <LocalTime unix={Number(check.shipBy)} /></> : "-" },
+        );
+      }
+      const title = proposal?.title ?? proposal?.sku;
+      const store = proposal?.merchantName ? `${proposal.merchantName} · ${shortHex(check?.merchant ?? proposal.merchant)}` : shortHex(check?.merchant ?? "");
       return (
         <div className={`${s.card} ${verified ? s.cardStrong : ""}`} data-testid="verified-card">
-          <span className={s.eyebrow}>{verified ? "CART VERIFIED" : "CART NOT VERIFIED"}</span>
-          <MessageBadge
-            verified={check ? verified : null}
-            reason={check && !check.sigOk ? "signature does not match the message" : problems[0]}
-          />
-          {check?.sigOk && check.total !== undefined && (
-            <p className={s.cardText}>
-              Total <strong className={s.money}>{fmtFusd(check.total)}</strong> · quantity {check.qty} · from <span className={s.mono}>{shortHex(check.merchant ?? "")}</span>
-              {check.shipBy !== undefined && <> · ship by <LocalTime unix={Number(check.shipBy)} /></>}
-            </p>
+          <div className={s.verifiedHead}>
+            <span className={s.eyebrow}>{verified ? "CART VERIFIED" : "CART NOT VERIFIED"}</span>
+            <MessageBadge
+              verified={check ? verified : null}
+              reason={check && !check.sigOk ? "signature does not match the message" : problems[0]}
+            />
+          </div>
+          {full && check && (
+            <div className={s.productRow}>
+              <div className={s.productInfo}>
+                <p className={s.productTitle}>{title ?? "Cart from the merchant"}</p>
+                <p className={s.note}>{store} · qty {check.qty}</p>
+              </div>
+              <p className={`${s.money} ${s.price}`}>
+                {fmtFusdNumber(check.total ?? 0n)} <span className={s.unit}>fUSD</span>
+              </p>
+            </div>
+          )}
+          {checks.length > 0 && (
+            <ul className={s.checkList} aria-label="Checks">
+              {checks.map((c) => (
+                <li key={c.label} className={s.checkRow}>
+                  <span className={s.checkLeft}>
+                    <span className={c.ok === false ? s.checkBad : s.checkOk} aria-hidden="true">{c.ok === false ? "✕" : c.ok === null ? "–" : "✓"}</span>
+                    {c.label}
+                  </span>
+                  <span className={s.checkVal}>{c.value}</span>
+                </li>
+              ))}
+            </ul>
           )}
           {problems.map((p) => <p key={p} className={s.error}>{p}</p>)}
-          <div className={s.actions}>
-            <Button onClick={onAccept} disabled={!verified || accepted} arrow>{accepted ? "Offer accepted" : "Accept offer"}</Button>
-          </div>
+          {declined ? (
+            <p className={s.note} role="status">Offer declined. Nothing was locked in escrow.</p>
+          ) : (
+            <div className={s.actions}>
+              <Button onClick={onAccept} disabled={!verified || accepted} arrow>
+                {accepted ? "Offer accepted" : full && check?.total !== undefined ? `Accept and lock ${fmtFusdNumber(check.total)} fUSD` : "Accept offer"}
+              </Button>
+              {!accepted && <Button variant="ghost" onClick={() => setDeclined(true)}>Decline</Button>}
+              <span className={`${s.note} ${s.grow}`}>The escrow pays only the store in this signed cart.</span>
+            </div>
+          )}
           {relayMsg && <p role="status" className={`${s.note} ${s.mono}`}>{relayMsg}</p>}
         </div>
       );
+    }
 
     return null;
   }

@@ -4,7 +4,7 @@ export function MessageBadge({ verified, reason }: { verified: boolean | null; r
   if (verified === null) return null;
   return (
     <span data-testid="message-badge" className={`ui-chip ${verified ? "ui-chip-ok" : "ui-chip-warn"}`}>
-      {verified ? "Verified: merchant signature matches" : `Not verified: ${reason ?? "the cart does not match your mandate"}`}
+      {verified ? "Merchant signature valid" : `Not verified: ${reason ?? "the cart does not match your mandate"}`}
     </span>
   );
 }
