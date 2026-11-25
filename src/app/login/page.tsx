@@ -44,7 +44,7 @@ export default function LoginPage() {
     <div className={`app-shell ${s.shell}`}>
       <aside className={s.panel} aria-label="Nirvia agent">
         <div className={s.glow} aria-hidden="true" />
-        <p className={s.panelTitle}>Meet Your Agent</p>
+        <p className={s.panelTitle}>Meet your agent.</p>
         <div className={s.owl}>
           <MascotViewer variant="hero" />
         </div>
@@ -58,7 +58,7 @@ export default function LoginPage() {
 
         <div className={s.body}>
           <div className={s.stack}>
-            <h1 className={s.h1}>Sign In</h1>
+            <h1 className={s.h1}>Sign in</h1>
 
             <div className={s.options}>
               <p className={s.group}>Buyer</p>

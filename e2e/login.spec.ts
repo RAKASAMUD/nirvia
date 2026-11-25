@@ -4,7 +4,7 @@ import { stubWallet } from "./wallet-stub";
 test.describe("/login", () => {
   test("tampil pilihan buyer, merchant wallet, dan tamu", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign In" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByTestId("login-buyer")).toBeVisible();
     await expect(page.getByTestId("login-metamask")).toBeVisible();
     await expect(page.getByTestId("login-other")).toBeVisible();
