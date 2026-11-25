@@ -1,5 +1,5 @@
 // ABI untuk halaman order. Sesuai contracts/src/NirviaEscrow.sol dan NirviaCourt.sol.
-export const STATE_LABEL = ["none", "open", "shipped", "funds released to merchant", "funds returned to buyer"] as const;
+export const STATE_LABEL = ["none", "held in escrow", "shipped", "funds released to merchant", "funds returned to buyer"] as const;
 export const OUTCOME_LABEL = ["dispute rejected: merchant wins, buyer deposit goes to merchant", "refund to buyer, merchant fined"] as const;
 
 const orderTuple = {
