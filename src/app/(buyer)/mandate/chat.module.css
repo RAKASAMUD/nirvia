@@ -451,7 +451,8 @@
 }
 
 .send:disabled {
-  opacity: 0.45;
+  background: var(--line-soft);
+  color: #3f4446;
   cursor: not-allowed;
 }
 

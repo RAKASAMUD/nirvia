@@ -287,9 +287,22 @@ select {
   transform: translateY(-1px);
 }
 
-.ui-btn:disabled {
-  opacity: 0.45;
+/* Disabled: warna solid, bukan opacity. Opacity mencampur teks putih dengan latar hijau sehingga label hilang. */
+.ui-btn:disabled,
+.app-shell .ui-btn:disabled,
+.app-canvas .ui-btn:disabled {
+  background: var(--line-soft);
+  border-color: var(--line-soft);
+  color: #3f4446;
+  opacity: 1;
   cursor: not-allowed;
+}
+
+.ui-btn:disabled .ui-btn-arrow,
+.app-shell .ui-btn:disabled .ui-btn-arrow,
+.app-canvas .ui-btn:disabled .ui-btn-arrow {
+  background: #3f4446;
+  color: var(--line-soft);
 }
 
 .ui-btn-primary {
