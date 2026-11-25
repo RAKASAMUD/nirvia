@@ -73,7 +73,7 @@
 .noticeWarn {
   margin: 0;
   font: 400 15px/1.5 var(--font-sans), sans-serif;
-  color: var(--warn-text);
+  color: var(--ink-dim);
   overflow-wrap: anywhere;
 }
 
@@ -256,6 +256,7 @@
 }
 
 .profile {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -274,7 +275,9 @@
 }
 
 .logout {
-  padding: 7px 12px;
+  flex: none;
+  white-space: nowrap;
+  padding: 8px 14px;
   border: 1px solid var(--green);
   border-radius: 999px;
   background: var(--surface);
@@ -314,6 +317,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Chip di atas latar gelap: pil terang berteks gelap supaya terbaca. */
+.chips :global(.ui-chip) {
+  background: var(--lime-soft);
+  border-color: transparent;
+  color: var(--green-deep);
+}
+
+.chips :global(.ui-chip-warn),
+.chips :global(.ui-chip-neutral) {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .bondCard {
@@ -537,7 +553,7 @@
 }
 
 .orderWarn {
-  border-color: var(--warn-text);
+  border-color: var(--ink-faint);
 }
 
 .orderMeta {
