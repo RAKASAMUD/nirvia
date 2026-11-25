@@ -569,8 +569,8 @@ select {
    Pendekatan CSS dari screenshot, bukan ekspor shader Wonder. Teks langsung di latar putih; kartu memakai teks gelap. */
 :root {
   --app-canvas:
-    radial-gradient(ellipse 70% 55% at 50% 100%, #c4c6c7 0%, rgba(196, 198, 199, 0) 72%),
-    linear-gradient(170deg, #1f2122 0%, #2e3133 45%, #4a4d4f 80%, #6b6e70 100%);
+    radial-gradient(ellipse 70% 55% at 50% 100%, #737678 0%, rgba(115, 118, 120, 0) 72%),
+    linear-gradient(170deg, #1f2122 0%, #2e3133 45%, #45484a 80%, #5a5d5f 100%);
 }
 
 /* .app-canvas dipakai di <main> di bawah .app-header (72px), jadi tinggi dikurangi bilah itu. */
@@ -592,18 +592,21 @@ select {
   color: var(--ink);
 }
 
-.app-shell .ui-btn-primary {
+.app-shell .ui-btn-primary,
+.app-canvas .ui-btn-primary {
   background: var(--green);
   border-color: var(--green);
   color: var(--surface);
 }
 
-.app-shell .ui-btn-primary .ui-btn-arrow {
+.app-shell .ui-btn-primary .ui-btn-arrow,
+.app-canvas .ui-btn-primary .ui-btn-arrow {
   background: var(--surface);
   color: var(--green);
 }
 
-.app-shell .ui-chip-warn {
+.app-shell .ui-chip-warn,
+.app-canvas .ui-chip-warn {
   color: var(--ink);
   border-color: var(--ink-faint);
 }
