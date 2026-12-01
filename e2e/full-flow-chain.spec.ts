@@ -12,7 +12,12 @@ import { escrowAbi } from "../src/lib/chain/order-abi";
 // Kunci merchant demo dibaca dari .env.local di proses tes dan hanya dimasukkan ke IndexedDB browser merchant (tidak dicetak, tidak ditulis).
 // Bukti publik ke docs/evidence/full-flow-chain.json dan docs/screenshots/flow-*.png.
 const repo = path.resolve(__dirname, "..");
-const SHOT = (n: string) => path.join(repo, "docs", "screenshots", `flow-${n}.png`);
+// FLOW_MERCHANT=NUSANTARA menjalankan alur yang sama dengan pilot merchant Nusantara Motor (wallet dikelola tim).
+const PILOT = process.env.FLOW_MERCHANT === "NUSANTARA";
+const FLOW = PILOT
+  ? { role: "NUSANTARA", merchant: "0xcd67Fbe80E631eD1dee12e19e6b3B7C5C794A88D", prompt: "beliin oli yamalube matic, maksimal 1 fUSD, kirim dalam 3 hari", prefix: "pilot", evidence: "merchant-pilot-chain.json" }
+  : { role: "MERCHANT2", merchant: MERCHANT2, prompt: "a white t-shirt size M under 3 fUSD within 3 days", prefix: "flow", evidence: "full-flow-chain.json" };
+const SHOT = (n: string) => path.join(repo, "docs", "screenshots", `${FLOW.prefix}-${n}.png`);
 const EVM_RPC = "https://evm-testnet.qore.host";
 const REST = "https://api-testnet.qore.host";
 const TX = /Tx ([0-9A-Fa-f]{64})/;
@@ -93,7 +98,7 @@ test.describe("alur pembeli lengkap di testnet", () => {
 
     done.push("1 burner key");
     // 2. Instruksi -> draf mandat dari LLM nyata
-    await sendWithRetry(buyer, "a white t-shirt size M under 3 fUSD within 3 days", async () => {
+    await sendWithRetry(buyer, FLOW.prompt, async () => {
       await expect(buyer.getByTestId("draft")).toBeVisible({ timeout: 45_000 });
     });
     ev.draftText = await buyer.getByTestId("draft").innerText();
@@ -186,11 +191,11 @@ test.describe("alur pembeli lengkap di testnet", () => {
     await buyer.screenshot({ path: SHOT("07-cart-requested"), fullPage: true });
 
     const merchant = await context.newPage();
-    await stubWallet(merchant, MERCHANT2);
+    await stubWallet(merchant, FLOW.merchant);
     await merchant.goto("/dashboard");
     await expect(merchant.getByRole("navigation", { name: "Merchant sections" })).toBeVisible({ timeout: 60_000 });
     {
-      const seed = Uint8Array.from(Buffer.from(envLocal("MERCHANT2_PQC_SEED").replace(/^0x/, ""), "hex"));
+      const seed = Uint8Array.from(Buffer.from(envLocal(`${FLOW.role}_PQC_SEED`).replace(/^0x/, ""), "hex"));
       const kp = pqKeyFromSeed(seed);
       await merchant.evaluate(
         async ({ pub, sec }) => {
@@ -251,7 +256,7 @@ test.describe("alur pembeli lengkap di testnet", () => {
     };
     expect(o.state).toBe(1);
     expect(o.buyer.toLowerCase()).toBe(evm.toLowerCase());
-    expect(o.merchant.toLowerCase()).toBe(MERCHANT2.toLowerCase());
+    expect(o.merchant.toLowerCase()).toBe(FLOW.merchant.toLowerCase());
 
     // open-order dikirim RELAYER sebagai tx EVM biasa, jadi receipt dibaca lewat RPC EVM.
     const open2 = await pub.getTransactionReceipt({ hash: (relay.txHash ?? "") as Hex });
@@ -259,7 +264,8 @@ test.describe("alur pembeli lengkap di testnet", () => {
 
     ev.mandateHash = mandateMsg ? keccak256(mandateMsg) : null;
     ev.cartHash = cartMsg ? keccak256(cartMsg) : null;
-    ev.merchant = MERCHANT2;
+    ev.merchant = FLOW.merchant;
+    if (PILOT) ev.merchantName = "Nusantara Motor (pilot; wallet dikelola tim atas nama merchant)";
     ev.escrow = escrow;
     ev.fusd = envLocal("NEXT_PUBLIC_FUSD");
     ev.orderId = orderId;
@@ -269,7 +275,7 @@ test.describe("alur pembeli lengkap di testnet", () => {
     } finally {
       // Bukti publik ditulis walau alur berhenti di tengah, supaya langkah yang gagal tercatat apa adanya.
       ev.stepsReached = done;
-      fs.writeFileSync(path.join(repo, "docs", "evidence", "full-flow-chain.json"), JSON.stringify(ev, null, 2) + "\n");
+      fs.writeFileSync(path.join(repo, "docs", "evidence", FLOW.evidence), JSON.stringify(ev, null, 2) + "\n");
     }
   });
 });

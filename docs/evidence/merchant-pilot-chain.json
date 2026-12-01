@@ -1,0 +1,85 @@
+{
+  "at": "2026-12-01T09:31:50.327Z",
+  "chain": "qorechain-diana",
+  "chainId": 9800,
+  "txs": [
+    {
+      "step": "fund-gas QOR (owner, Node)",
+      "type": "cosmos",
+      "hash": "2EDD83A7D86E5E0313F2DB0B125A78FD54E4C3B1ECCC3561BD0A3CC002FD1170",
+      "code": 0,
+      "height": "11080130"
+    },
+    {
+      "step": "fund fUSD 3.0 (BUYER testnet, Node)",
+      "type": "evm",
+      "hash": "0x227d77ea76e54f294f45d45904f161fadfb58a358dfc52a6de3f138f4531c82c",
+      "status": "success",
+      "block": 11080134
+    },
+    {
+      "step": "register-pqc (UI burner)",
+      "type": "cosmos",
+      "hash": "85914D6B679350D95C9D0860E87BAA6476E35CFCFFAABC2DE7C383274B89FBC5",
+      "code": 0,
+      "height": "11080137"
+    },
+    {
+      "step": "open-window fUSD-only (UI burner)",
+      "type": "cosmos",
+      "hash": "745E447AA3FA775A278F6407992F663498B55C106048443E7EE5578755566848",
+      "code": 0,
+      "height": "11080139"
+    },
+    {
+      "step": "approve fUSD ke escrow (UI burner)",
+      "type": "evm",
+      "hash": "0x7d5780a751ebda3a016d22c8efaa51757518a9b1d38d9d3de568c7f6dcd31f8f",
+      "status": "success",
+      "block": 11080151
+    },
+    {
+      "step": "open-order (relay, tx EVM dari RELAYER)",
+      "type": "evm",
+      "hash": "0x8f6deea5073d366b669c728e902b8523cec58d21990508c0680982e830e56397",
+      "status": "success",
+      "block": 11080162,
+      "from": "0xb21cc70fa7f529ce36ea064149cdef549925bc96"
+    }
+  ],
+  "draftText": "Buy 1 item for at most 1 fUSD only from 0xcd67Fbe8…C794A88D, must be brand=yamalube, product=oli, type=matic, ship by 4 Des 2026, 16.31. Offer valid until 4 Des 2026, 16.31.",
+  "burnerEvm": "0x53407b1Cea6eeA19B0060e50eAbbAcb302a6dAB5",
+  "burnerQor": "qor12dq8k882dm4pnvqxpegw4wavkvp2dk440crf8c",
+  "product": "MATCHING PRODUCT\n\nOli Yamalube Matic (Rp65.000)\n\nNusantara Motor (pilot merchant, wallet managed by the Nirvia team) · 0xcd67Fbe8…C794A88D\n\n0.65 fUSD · 1 × 0.65 fUSD\n\nbrand=yamalube\nproduct=oli\ntype=matic\n\nAgent note (from the model, not checked by the contract): Produk sesuai dengan semua atribut yang diminta (brand: yamalube, product: oli, type: matic) dan harga unit (650000) tidak melebihi maxUnitPrice (1000000).",
+  "openOrderResponse": {
+    "status": "ok",
+    "txHash": "0x8f6deea5073d366b669c728e902b8523cec58d21990508c0680982e830e56397",
+    "reason": "success: outcome ok, order Open, escrow balance matches"
+  },
+  "mandateHash": "0x38bde7d9963be5aa703f02b205c6c47d996b44eb51fa8cb796899f4f5678407c",
+  "cartHash": "0x3c335b7dda0faa9a6e2fbe7dc86a702349240b70287c1b60b3f8ae41d3f90162",
+  "merchant": "0xcd67Fbe80E631eD1dee12e19e6b3B7C5C794A88D",
+  "merchantName": "Nusantara Motor (pilot; wallet dikelola tim atas nama merchant)",
+  "escrow": "0xC7bB9211262ed9140632701b726eB5D5FDD1Cd64",
+  "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+  "orderId": "10",
+  "orderOnChain": {
+    "state": 1,
+    "stateLabel": "held in escrow",
+    "total": "650000",
+    "buyer": "0x53407b1Cea6eeA19B0060e50eAbbAcb302a6dAB5",
+    "merchant": "0xcd67Fbe80E631eD1dee12e19e6b3B7C5C794A88D"
+  },
+  "stepsReached": [
+    "1 burner key",
+    "2 draft mandate (LLM nyata)",
+    "burner funded+registered+window",
+    "3 mandate signed",
+    "4 product card (LLM nyata)",
+    "5 approve escrow (tx nyata)",
+    "6 cart signed by merchant",
+    "7a cart verified card",
+    "7 open-order on chain",
+    "8 order status from chain"
+  ]
+}
