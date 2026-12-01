@@ -5,7 +5,7 @@
 Built for **Build Before Q-Day** (QoreChain Developer Fest 2026), track **Post-Quantum AI Agents**.
 Runs on QoreChain testnet `qorechain-diana` (EVM chain ID 9800) with testnet fUSD. No real money.
 
-Links: [Demo video](TODO-video-url) · [Contracts](#proof-it-works) · [Attack evidence](docs/evidence/attacks.md) · [License](LICENSE)
+Links: [Demo video](TODO-video-url) · [Live app]([TODO: live app URL]) · [Proof](#proof-it-works) · [Pilot merchant](#pilot-merchant-nusantara-motor) · [Attack evidence](docs/evidence/attacks.md) · [License](LICENSE)
 
 ## What it is
 
@@ -16,9 +16,9 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 ## Five minutes, if you are judging
 
 1. Watch the [demo video](TODO-video-url) (3 minutes).
-2. Open the [9 attack scenarios](#proof-it-works) table: each row is a testnet transaction that the contracts rejected.
-3. Read the dispute rule: [`NirviaCourt.verdict`](contracts/src/NirviaCourt.sol#L81). Four lines, no AI, same inputs give the same result.
-4. See where the money can go: [`NirviaEscrow.release`](contracts/src/NirviaEscrow.sol#L204) pays only `o.merchant`, which comes from the signed cart.
+2. See a real shop use it: [order 10 to Nusantara Motor](#pilot-merchant-nusantara-motor), a motorcycle oil shop, opened through the web UI and held in escrow on testnet.
+3. Open the [9 attack scenarios](#nine-attacks-rejected-on-testnet): each row is a testnet transaction that the contracts rejected.
+4. Read the dispute rule: [`NirviaCourt.verdict`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaCourt.sol#L81). Four lines, no AI, same inputs give the same result.
 5. Check the [trust model](#architecture-and-trust-model) and the [limits](#limits-and-roadmap).
 
 ## The problem
@@ -34,10 +34,10 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 - **Deterministic disputes.** One clause: "not shipped or shipped late". The court reads the ship claim and the deadline and settles in the same transaction. Buyer wins: refund, merchant fined 20 fUSD from its bond, 5 fUSD deposit returned. Buyer loses: deposit goes to the merchant.
 - **Bonds on both sides.** Merchants and agents each stake at least 100 fUSD in the registry. An agent's open orders must stay covered by its bond (A6). A merchant that loses a dispute is fined from its bond.
 - **Returns inside escrow.** The buyer requests a return with a signature from the mandate key. The merchant accepts or rejects within the return window. If the merchant stays silent, the buyer claims the refund.
-- **Agent limits from the chain.** The UI relay sends `openOrder` from a registered, bonded agent EOA (the relayer wallet), and the escrow only accepts it from the agent named in the buyer's signed mandate. The `x/abstractaccount` allowlist rule was tested separately (A5) but is not on the UI relay path, because an abstract account cannot hold an ML-DSA key yet ([`docs/evidence/relay-pqc-research.md`](docs/evidence/relay-pqc-research.md)). Buyer EVM access goes through a narrow EVM window (target contracts, tx count, value cap, block lifetime).
-- **Web app.** Buyer wizard (`/mandate`), merchant dashboard with orders grouped by action (`/dashboard`, opens after a registered merchant wallet connects; read-only guest view for the demo merchant; this is a UX gate, not a security boundary, since Registry data is public), and order page with timeline, dispute and return (`/order`).
+- **Only the agent named in the mandate can open the order.** The UI relay sends `openOrder` from a registered, bonded agent EOA (the relayer wallet), and the escrow rejects any other sender. Buyer EVM access goes through a narrow EVM window (target contracts, tx count, value cap, block lifetime).
+- **Web app.** Chat-style buyer flow (`/mandate`: type a request, review and sign the mandate, approve, accept the merchant-signed cart), merchant dashboard with cart requests and orders (`/dashboard`), and an order page with timeline, dispute and return (`/order`).
 
-**What works today:** contracts deployed and wired on `qorechain-diana`. Nine attack scenarios rejected on testnet. Both dispute outcomes and all three return paths ran on testnet (below), driven by a script that uses the same dispute and return helpers as the web UI. The web UI buttons for dispute and return are built but have not yet been clicked through end to end on testnet.
+**What works today:** contracts deployed and wired on `qorechain-diana`. The full buyer flow ran through the web UI on testnet twice, ending with the order held in escrow: once with the team's test store (order 9) and once with a real shop, Nusantara Motor (order 10). Nine attack scenarios were rejected on testnet. Both dispute outcomes and all three return paths ran on testnet by script, using the same dispute and return helpers as the web UI. The dispute and return buttons in the web UI have not yet been clicked through end to end on testnet.
 
 ## Proof it works
 
@@ -52,7 +52,19 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 
 On-chain parameters: `minBond` 100 fUSD, dispute deposit 5 fUSD, merchant fine 20 fUSD, dispute window 120 s, return window 600 s, withdraw delay 120 s. The short windows are demo values. Source: [`deployments/qorechain-diana.json`](deployments/qorechain-diana.json), [`docs/evidence/attacks.md`](docs/evidence/attacks.md).
 
-### Transactions that prove the happy path
+### Pilot merchant: Nusantara Motor
+
+Nusantara Motor is a real motorcycle oil shop. Today it takes payment by QRIS and has no crypto wallet. For this pilot, the Nirvia team created its wallet and holds its keys on the shop's behalf (custodial); the shop does not yet sign from its own device. Payment is testnet fUSD, priced at a demo rate of 1 fUSD = Rp100,000. QRIS is not connected to Nirvia.
+
+| What it proves | Tx | Block |
+|---|---|---|
+| Shop wallet registered as a merchant: ML-DSA-87 key registered, 100 fUSD bond, active in the Registry | [`0x434fd1ec…cfab18`](https://explore.qore.network/tx/0x434fd1ecd90494334fc3a9dd651db0f0af8d1760d21f768bb8a67808cccfab18) | 11076833 |
+| Buyer burner approved 0.65 fUSD to escrow from the web UI | [`0x92d3291e…9fe2cc`](https://explore.qore.network/tx/0x92d3291e756028771f2781b1d1c98117fe145ff1bddf9ec5d48631122b9fe2cc) | 11080044 |
+| **Order 10 opened**: mandate and shop-signed cart verified on chain, 0.65 fUSD held in escrow | [`0x8f6deea5…0e56397`](https://explore.qore.network/tx/0x8f6deea5073d366b669c728e902b8523cec58d21990508c0680982e830e56397) | 11080162 |
+
+The buyer typed "beliin oli yamalube matic, maksimal 1 fUSD, kirim dalam 3 hari" ("get me Yamalube matic oil, max 1 fUSD, ship within 3 days"). The LLM drafted the mandate (brand=yamalube, product=oli, type=matic, max 1 fUSD), the agent picked Oli Yamalube Matic at 0.65 fUSD (Rp65,000), and the shop signed the cart with ML-DSA-87 in the merchant dashboard. Catalog: Oli Honda MPX2 (0.70 fUSD), Oli Yamalube Matic (0.65 fUSD), Oli Motul Matic 0.8L (0.85 fUSD). Evidence: [`docs/evidence/merchant-pilot-chain.json`](docs/evidence/merchant-pilot-chain.json), screenshots [`docs/screenshots/pilot-01-key.png`](docs/screenshots/pilot-01-key.png) to [`pilot-11-order-status.png`](docs/screenshots/pilot-11-order-status.png). Setup script: [`scripts/chain/setup-pilot-merchant.mjs`](scripts/chain/setup-pilot-merchant.mjs).
+
+### Transactions that prove the escrow paths
 
 | What it proves | Tx | Block |
 |---|---|---|
@@ -60,14 +72,6 @@ On-chain parameters: `minBond` 100 fUSD, dispute deposit 5 fUSD, merchant fine 2
 | Merchant ship claim (ML-DSA-87 signed) accepted | [`0xc5c8135f…672097`](https://explore.qore.network/tx/0xc5c8135f9c9f1e19b86b0713d0ef776bd93fe607f39dd0a8264b931040672097) | 10262978 |
 | Unshipped order refunded to the buyer after `shipBy` | [`0xa037690a…acfa4`](https://explore.qore.network/tx/0xa037690acf1793bb82632b87a6c586376455de237ee123cebe89fa0a862acfa4) | 10262976 |
 | False dispute settled in one tx, deposit to merchant | [`0xf9d57c16…be1f9c`](https://explore.qore.network/tx/0xf9d57c16ff0178481b1c58ef74a021e75e7184f4ce74fa05d79a4692f8be1f9c) | 10262980 |
-
-### Pilot merchant: Nusantara Motor
-
-Nusantara Motor is a real motorcycle oil shop. In real life it takes payment by QRIS and it has no crypto wallet. For this pilot, the Nirvia team created its wallet and holds its keys on the shop's behalf (custodial). The shop does not sign with its own device yet. Payment is fUSD on testnet (no value), at a demo rate of 1 fUSD = Rp100,000. QRIS is not connected to Nirvia.
-
-- Merchant wallet [`0xcd67Fbe8…C794A88D`](https://explore.qore.network/address/0xcd67Fbe80E631eD1dee12e19e6b3B7C5C794A88D) holds a registered ML-DSA-87 key, has a 100 fUSD bond, and is active in the Registry. Setup tx: [`registerMerchant`](https://explore.qore.network/tx/0x434fd1ecd90494334fc3a9dd651db0f0af8d1760d21f768bb8a67808cccfab18), block 11076833. Script: [`scripts/chain/setup-pilot-merchant.mjs`](scripts/chain/setup-pilot-merchant.mjs).
-- Catalog: Oli Honda MPX2 (Rp70,000, shown as 0.70 fUSD), Oli Yamalube Matic (Rp65,000, shown as 0.65 fUSD), Oli Motul Matic 0.8L (Rp85,000, shown as 0.85 fUSD).
-- One real order went through the full UI flow. The buyer typed "beliin oli yamalube matic, maksimal 1 fUSD, kirim dalam 3 hari". The LLM drafted the mandate and the agent picked Yamalube Matic. The burner wallet approved 0.65 fUSD, and the merchant signed the cart with ML-DSA-87 in the dashboard. The relay then opened **order 10**: [`0x8f6deea5…0e56397`](https://explore.qore.network/tx/0x8f6deea5073d366b669c728e902b8523cec58d21990508c0680982e830e56397), block 11080162, status *held in escrow*. Evidence: [`docs/evidence/merchant-pilot-chain.json`](docs/evidence/merchant-pilot-chain.json), screenshots `docs/screenshots/pilot-01…11.png`.
 
 ### Disputes and returns on testnet
 
@@ -104,9 +108,10 @@ A1–A4 and A6–A9 were sent by a registered agent EOA, because they test contr
 | Suite | Result | Command |
 |---|---|---|
 | Foundry (contracts, 10 suites incl. fuzz on the verdict rule) | 106 passed, 0 failed | `cd contracts && forge test` |
-| Vitest (signing, encoding, relay decisions, dispute and return helpers) | 183 passed, 28 files | `npx vitest run` |
-| Full buyer flow on testnet through the UI (real LLM, burner approve, merchant-signed cart, relay `openOrder`, order read from chain). Order 9 held in escrow, 2 fUSD | 1 passed (`RUN_CHAIN_E2E=1`). Evidence: [`docs/evidence/full-flow-chain.json`](docs/evidence/full-flow-chain.json), screenshots `docs/screenshots/flow-*.png` | `RUN_CHAIN_E2E=1 npx playwright test e2e/full-flow-chain.spec.ts` |
-| Playwright (UI, read-only chain) | 19 passed across the last runs (ui-screens 14, a9 2, no-secret-leak 1, merchant-cart 2); `burner-chain` spec not run | `npx playwright test` |
+| Vitest (signing, encoding, relay decisions, LLM adapter, dispute and return helpers) | 184 passed, 28 files | `npx vitest run` |
+| Full buyer flow on testnet through the UI: real LLM, burner approve, merchant-signed cart, relay `openOrder`, order read back from chain | Passed twice: order 9 (test store, [`full-flow-chain.json`](docs/evidence/full-flow-chain.json)) and order 10 (Nusantara Motor, [`merchant-pilot-chain.json`](docs/evidence/merchant-pilot-chain.json)) | `RUN_CHAIN_E2E=1 npx playwright test e2e/full-flow-chain.spec.ts` (add `FLOW_MERCHANT=NUSANTARA` for the pilot shop) |
+| Burner wallet on testnet through the UI (fund, register ML-DSA key, open EVM window, approve) | 1 passed on 2026-11-25, [`burner-ui-chain.json`](docs/evidence/burner-ui-chain.json) | `RUN_CHAIN_E2E=1 npx playwright test e2e/burner-chain.spec.ts` |
+| Playwright (UI, read-only chain) | 19 passed across the last runs (ui-screens 14, a9 2, no-secret-leak 1, merchant-cart 2) | `npx playwright test` |
 
 ## Architecture and trust model
 
@@ -124,35 +129,39 @@ flowchart LR
 ```
 
 - **Funds** live in `NirviaEscrow` from `openOrder` until `release`, a refund, or a court decision. The deployer has one power: wiring the court address once (`setCourt` reverts if it is already set). No function lets the deployer move order funds.
-- **The agent** can only submit signed messages. It cannot set the recipient or the amount, and its chain key is limited to `openOrder` on the escrow.
+- **The agent** (the relayer EOA) can only submit signed messages to the escrow. It cannot set the recipient or the amount, and the escrow accepts `openOrder` only from the agent named in the buyer's signed mandate, with open orders capped by the agent's bond.
 - **The LLM** turns a shopping request into a draft mandate. The draft is checked against a schema and shown to the buyer, who signs it. The LLM output is never trusted on chain.
 - **The court** uses only on-chain facts: the ship claim hash, `shippedAt`, `shipBy`, and block time.
-- **Keys:** buyer and merchant ML-DSA keys are created and stored in the browser and never sent to the server. The relay route handler holds only the relayer key (the registered agent EOA), from server env.
+- **Keys:** buyer and merchant ML-DSA keys are created and stored in the browser and never sent to the server. The relay route handler holds only the relayer key, from server env. The pilot shop's keys are held by the team (see [Limits](#limits-and-roadmap)).
 
 ## QoreChain technology used
 
 | Concern | QoreChain feature | File |
 |---|---|---|
-| Verify ML-DSA-87 signatures in contracts | `pqcVerify` precompile `0x…0a01` (typed call, return length checked) | [`contracts/src/PqcCall.sol`](contracts/src/PqcCall.sol#L13) |
-| Merchant must have a proven PQC key | `pqcKeyStatus` precompile `0x…0a02` | [`contracts/src/NirviaRegistry.sol`](contracts/src/NirviaRegistry.sol#L10) |
-| Only the agent named in the mandate can open the order, and it must be bonded in the Registry | `NirviaEscrow.openOrder` checks 1 and 5; relay sends from the registered relayer EOA | [`src/lib/relay/open-order.ts`](src/lib/relay/open-order.ts), [`scripts/chain/register-relayer-agent.mjs`](scripts/chain/register-relayer-agent.mjs). The `x/abstractaccount` allowlist (A5) is tested separately in [`scripts/chain/setup-agent.mjs`](scripts/chain/setup-agent.mjs) |
-| Narrow EVM access for the buyer wallet | EVM window (`allowedTargets`, `maxTxs`, `maxValue`, `blocks`) | [`src/lib/chain/burner.ts`](src/lib/chain/burner.ts#L104) |
+| Verify ML-DSA-87 signatures in contracts | `pqcVerify` precompile `0x…0a01` (typed call, return length checked) | [`contracts/src/PqcCall.sol`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/PqcCall.sol#L13) |
+| Merchant must have a proven PQC key | `pqcKeyStatus` precompile `0x…0a02` | [`contracts/src/NirviaRegistry.sol`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaRegistry.sol#L10) |
+| Only the agent named in the mandate can open the order, and it must be bonded | `NirviaEscrow.openOrder` checks; relay sends from the registered relayer EOA | [`src/lib/relay/open-order.ts`](src/lib/relay/open-order.ts), [`scripts/chain/register-relayer-agent.mjs`](scripts/chain/register-relayer-agent.mjs) |
+| Agent key limited to one contract call (A5, tested separately, not on the UI path) | `x/abstractaccount` authenticator allowlist | [`scripts/chain/setup-agent.mjs`](scripts/chain/setup-agent.mjs) |
+| Narrow EVM access for the buyer wallet | EVM window (`allowedTargets`, `maxTxs`, `maxValue`, `blocks`) | [`src/lib/chain/burner.ts`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/src/lib/chain/burner.ts#L104) |
 | Hybrid-signed Cosmos txs, PQC key registration | `@qorechain/sdk` 0.14.0 | [`src/lib/chain/burner.ts`](src/lib/chain/burner.ts), [`src/lib/chain/server.ts`](src/lib/chain/server.ts) |
 | ML-DSA-87 signing in the browser | `@qorechain/qoresign` 0.1.0 | [`src/lib/pq/sign.ts`](src/lib/pq/sign.ts) |
 | Settlement token | testnet fUSD | [`deployments/qorechain-diana.json`](deployments/qorechain-diana.json) |
 
 ## Judge's tour
 
+Links are pinned to commit `18a4295`.
+
 | What | Where | Why it matters |
 |---|---|---|
-| 11 ordered checks before money moves | [`NirviaEscrow.openOrder`](contracts/src/NirviaEscrow.sol#L117) | Signatures, domain, expiry, nonce, bond, allowlist, budget, attributes, deadline |
-| Merchant cart verified with the registry key | [`NirviaEscrow.sol#L146`](contracts/src/NirviaEscrow.sol#L146) | The agent cannot forge a merchant offer (A9) |
-| Ship claim must be signed by the merchant | [`submitShipClaim`](contracts/src/NirviaEscrow.sol#L189) | Shipping time is the merchant's signed statement, backed by its bond |
-| The whole dispute rule | [`NirviaCourt.verdict`](contracts/src/NirviaCourt.sol#L81) | Pure function, fuzz-tested, no AI |
-| Dispute settles in the same tx | [`NirviaCourt.openDispute`](contracts/src/NirviaCourt.sol#L47) | No pending state, no arbiter |
-| Slashing and bond coverage | [`NirviaRegistry.sol#L117`](contracts/src/NirviaRegistry.sol#L117) | The fine comes from the merchant at fault; agents cannot exceed their bond |
-| Success is never assumed from "code 0" | [`src/lib/relay/classify.ts`](src/lib/relay/classify.ts#L8) | The relay requires EVM receipt status 1 and re-reads the order from the chain. A failed `MsgExecuteEVM` on QoreChain can still return code 0, which is why the classifier checks it |
-| Dispute evidence rebuilt from chain and hash-checked | [`src/lib/chain/dispute.ts`](src/lib/chain/dispute.ts#L93) | The UI never sends bytes it has not matched to the escrow hashes |
+| 11 ordered checks before money moves | [`NirviaEscrow.openOrder`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaEscrow.sol#L117) | Signatures, domain, expiry, nonce, bond, allowlist, budget, attributes, deadline |
+| Merchant cart verified with the registry key | [`NirviaEscrow.sol#L146`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaEscrow.sol#L146) | The agent cannot forge a merchant offer (A9) |
+| Ship claim must be signed by the merchant | [`submitShipClaim`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaEscrow.sol#L189) | Shipping time is the merchant's signed statement, backed by its bond |
+| Money goes only to the cart's merchant | [`NirviaEscrow.release`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaEscrow.sol#L204) | Pays `o.merchant`, which comes from the signed cart, never from the agent |
+| The whole dispute rule | [`NirviaCourt.verdict`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaCourt.sol#L81) | Pure function, fuzz-tested, no AI |
+| Dispute settles in the same tx | [`NirviaCourt.openDispute`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaCourt.sol#L47) | No pending state, no arbiter |
+| Slashing and bond coverage | [`NirviaRegistry.sol#L117`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaRegistry.sol#L117) | The fine comes from the merchant at fault; agents cannot exceed their bond |
+| Success is never assumed from "code 0" | [`src/lib/relay/classify.ts`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/src/lib/relay/classify.ts#L8) | Requires EVM receipt status 1 and re-reads the order from chain. A failed `MsgExecuteEVM` on QoreChain can still return code 0 |
+| Dispute evidence rebuilt from chain and hash-checked | [`src/lib/chain/dispute.ts`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/src/lib/chain/dispute.ts#L93) | The UI never sends bytes it has not matched to the escrow hashes |
 
 ## Run and test
 
@@ -165,36 +174,36 @@ npm run dev                     # http://localhost:3000
 
 npx vitest run                  # unit tests
 cd contracts && forge test      # contract tests
-npx playwright test             # UI tests (chain-writing specs are skipped by default)
+npx playwright test             # UI tests (chain-writing specs are skipped unless RUN_CHAIN_E2E=1)
 ```
 
-Contract addresses for `.env.local` are in [`deployments/qorechain-diana.json`](deployments/qorechain-diana.json). The LLM parser uses an OpenAI-compatible endpoint (`LLM_BASE_URL`, `LLM_MODEL`), with Groq as fallback. No CI is configured.
+Contract addresses for `.env.local` are in [`deployments/qorechain-diana.json`](deployments/qorechain-diana.json). `NEXT_PUBLIC_AGENT_EVM` must be the relayer address. The LLM parser uses an OpenAI-compatible endpoint (`LLM_BASE_URL`, `LLM_MODEL`); the tested setup is Z.ai `glm-4.5-flash` with `LLM_THINKING=disabled`, with optional Groq fallback (`GROQ_API_KEY`, `GROQ_MODEL`). No CI is configured.
 
 ## How it maps to the track
 
 The track asks for an autonomous agent whose spending and access limits are enforced on chain. The scoring rubric is not published, so this maps to the listed expectations.
 
-- **Spending limits on chain:** mandate budget, unit price and quantity enforced in `openOrder` (A1, A3); open orders capped by bond (A6).
-- **Access limits on chain:** agent authenticator allows one call on one contract (A5); buyer EVM window limited by target, tx count, value and lifetime.
+- **Spending limits on chain:** mandate budget, unit price and quantity enforced in `openOrder` (A1, A3); open orders capped by the agent's bond (A6).
+- **Access limits on chain:** only the agent named in the signed mandate can open an order; buyer EVM window limited by target, tx count, value and lifetime. The `x/abstractaccount` one-call allowlist works (A5) but is not on the UI relay path yet.
 - **Authenticated messaging:** mandate, cart, ship claim and return request are all ML-DSA-87 signed and verified by `pqcVerify` (A2, A9).
 - **What happens when it goes wrong:** escrow, deterministic court and bond slashing ([Proof](#proof-it-works)).
+- **Used by a real business:** Nusantara Motor's catalog and signed cart, order 10 on testnet ([Pilot](#pilot-merchant-nusantara-motor)).
 
 ## Limits and roadmap
 
 - **The ship claim is the merchant's word.** It is signed and backed by the bond, but the contract does not prove that goods arrived. The court decides only objective facts: no claim, or a claim later than `shipBy`. Quality disputes ("wrong item") are out of scope.
-- **A slash below the minimum bond is permanent.** A merchant fined below 100 fUSD is suspended, and `topUpBond` does not lift the suspension ([`NirviaRegistry.sol#L122`](contracts/src/NirviaRegistry.sol#L122), [`#L132`](contracts/src/NirviaRegistry.sol#L132)). The test merchant in D1 is now suspended for this reason. A reinstatement path is not built.
-- **The agent's chain key is ed25519**, not post-quantum. Mandates, carts, ship claims and returns use ML-DSA-87.
-- **Relayer is the agent.** The UI relay sends `openOrder` from the relayer EOA, registered as an agent in the Registry with a fUSD bond. It pays its own gas. The earlier design (a separate `x/abstractaccount` agent plus relayer) is not used by the UI.
-- **Relay path is an EOA, not `x/abstractaccount`.** The relay UI uses a registered agent EOA (the relayer) because an abstract account cannot hold an ML-DSA key yet, so it cannot be registered as an agent. See [`docs/evidence/relay-pqc-research.md`](docs/evidence/relay-pqc-research.md). The A5 allowlist test still covers the abstract-account rule on its own.
+- **The pilot shop is custodial.** Nusantara Motor has no wallet, so the team holds its EVM and ML-DSA keys. Its one order reached *held in escrow*; ship claim, dispute and return were not run for it. QRIS, which the shop uses today, is not connected.
+- **A slash below the minimum bond is permanent.** A merchant fined below 100 fUSD is suspended, and `topUpBond` does not lift the suspension ([`NirviaRegistry.sol#L122`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaRegistry.sol#L122), [`#L132`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaRegistry.sol#L132)). The test merchant in D1 is now suspended for this reason. A reinstatement path is not built.
+- **The relay is an EOA, not `x/abstractaccount`.** An abstract account cannot hold an ML-DSA key yet, so it cannot be registered as an agent ([`docs/evidence/relay-pqc-research.md`](docs/evidence/relay-pqc-research.md)). The relayer's own chain key is classical (secp256k1); mandates, carts, ship claims and returns use ML-DSA-87. The relay does not queue parallel requests from one relayer.
 - **Browser keys are not encrypted** (IndexedDB). Clearing site data loses them. The UI warns about this.
-- **No real merchant pilot yet.** The merchant on testnet is a test account.
-- **LLM eval is partial:** 17 of 30 parse cases attempted while the provider was busy; prompt-injection eval not run. See [`eval/results.md`](eval/results.md).
+- **LLM eval is partial:** 17 of 30 parse cases attempted while the provider was busy; prompt-injection eval not run. See [`eval/results.md`](eval/results.md). The free LLM tier can return "busy"; the UI then asks the buyer to retry.
 - **Demo timing values:** 120 s dispute window and 600 s return window are for the demo.
 
 Roadmap, each with a "done when":
 - [ ] Dispute and return clicked through end to end from the web UI on testnet (the contract paths are proven by script above). Done when the UI-sent tx hashes are recorded in `docs/evidence/`.
+- [ ] Pilot shop completes 5 orders with ship claims (1 of 5 done). Done when the 5 order IDs and ship claims are on testnet.
+- [ ] Pilot shop signs from its own device instead of a team-held key. Done when its ML-DSA key is created in its own browser and registered.
 - [ ] `openOrder` through an `x/abstractaccount` agent. Blocked: the abstract account needs an ML-DSA key to register as an agent.
-- [ ] One real merchant completes 5 orders. Done when the 5 order IDs and ship claims are on testnet.
 
 ## Team, AI use, license
 
