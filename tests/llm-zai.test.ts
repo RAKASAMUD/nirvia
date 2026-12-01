@@ -25,6 +25,17 @@ describe("adapter zai", () => {
     const body = JSON.parse(String(init.body));
     expect(body.max_tokens).toBeGreaterThanOrEqual(1024);
     expect(init.signal).toBeDefined();
+    expect(body.thinking).toBeUndefined();
+  });
+
+  test("LLM_THINKING=disabled mengirim thinking.type disabled (zai)", async () => {
+    process.env.LLM_THINKING = "disabled";
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await getLlm()!.complete("halo");
+    delete process.env.LLM_THINKING;
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).thinking).toEqual({ type: "disabled" });
   });
 });
 

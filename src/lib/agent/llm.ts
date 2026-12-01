@@ -3,7 +3,7 @@
 
 export type LlmClient = { complete(prompt: string): Promise<string> };
 
-type Compat = { base: string; key: string; model: string; retryMs: number };
+type Compat = { base: string; key: string; model: string; retryMs: number; thinking?: string };
 
 // Adapter OpenAI-compatible. Retry hanya untuk 429 dan 5xx (kapasitas penyedia). Maksimal 3 percobaan.
 function openAiCompatible(c: Compat): LlmClient {
@@ -21,6 +21,8 @@ function openAiCompatible(c: Compat): LlmClient {
             temperature: 0,
             // glm-4.7-flash menulis reasoning panjang lebih dulu. max_tokens kecil membuat respons kosong.
             max_tokens: 4096,
+            // Z.ai: LLM_THINKING=disabled mematikan reasoning (glm-4.5-flash jadi ~6 detik, bukan >60 detik).
+            ...(c.thinking ? { thinking: { type: c.thinking } } : {}),
           }),
           signal: AbortSignal.timeout(60_000),
         });
@@ -63,7 +65,7 @@ export function getLlm(): LlmClient | null {
   const base = process.env.LLM_BASE_URL;
   if (!key || !base) return null;
   const retryMs = Number(process.env.LLM_RETRY_MS ?? 3000);
-  const primary = openAiCompatible({ base, key, model: process.env.LLM_MODEL ?? "", retryMs });
+  const primary = openAiCompatible({ base, key, model: process.env.LLM_MODEL ?? "", retryMs, thinking: provider === "zai" ? process.env.LLM_THINKING || undefined : undefined });
 
   // Fallback hanya dari zai ke Groq. Model Groq wajib di-set sendiri (tidak ditebak di kode).
   const groqKey = process.env.GROQ_API_KEY;
