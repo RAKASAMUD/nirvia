@@ -108,7 +108,7 @@ A1–A4 and A6–A9 were sent by a registered agent EOA, because they test contr
 | Suite | Result | Command |
 |---|---|---|
 | Foundry (contracts, 10 suites incl. fuzz on the verdict rule) | 106 passed, 0 failed | `cd contracts && forge test` |
-| Vitest (signing, encoding, relay decisions, LLM adapter, dispute and return helpers) | 184 passed, 28 files | `npx vitest run` |
+| Vitest (signing, encoding, relay decisions, LLM adapter, dispute and return helpers) | 185 passed, 28 files | `npx vitest run` |
 | Full buyer flow on testnet through the UI: real LLM, burner approve, merchant-signed cart, relay `openOrder`, order read back from chain | Passed twice: order 9 (test store, [`full-flow-chain.json`](docs/evidence/full-flow-chain.json)) and order 10 (Nusantara Motor, [`merchant-pilot-chain.json`](docs/evidence/merchant-pilot-chain.json)) | `RUN_CHAIN_E2E=1 npx playwright test e2e/full-flow-chain.spec.ts` (add `FLOW_MERCHANT=NUSANTARA` for the pilot shop) |
 | Burner wallet on testnet through the UI (fund, register ML-DSA key, open EVM window, approve) | 1 passed on 2026-11-25, [`burner-ui-chain.json`](docs/evidence/burner-ui-chain.json) | `RUN_CHAIN_E2E=1 npx playwright test e2e/burner-chain.spec.ts` |
 | Playwright (UI, read-only chain) | 19 passed across the last runs (ui-screens 14, a9 2, no-secret-leak 1, merchant-cart 2) | `npx playwright test` |
