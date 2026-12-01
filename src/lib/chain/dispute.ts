@@ -114,8 +114,17 @@ export async function recoverReveal(client: PublicClient, escrow: Hex, orderId: 
 // sampai head mencapainya. Kalau tidak sampai dalam waitMs, lempar error: jangan kembalikan null yang seolah "belum ada putusan".
 export async function readVerdict(
   client: PublicClient, court: Hex, orderId: bigint,
-  opts: { sinceBlock?: bigint; waitMs?: number } = {},
+  opts: { sinceBlock?: bigint; waitMs?: number; fromTs?: bigint } = {},
 ): Promise<{ outcome: number; fine: bigint } | null> {
+  // Order lama: cari maju dari perkiraan blok paidAt (dengan margin), karena 40 potongan ke belakang tidak sampai.
+  if (opts.fromTs !== undefined && opts.sinceBlock === undefined) {
+    const headBlock = await client.getBlock();
+    const est = estimateBlock({ number: headBlock.number, timestamp: headBlock.timestamp }, opts.fromTs);
+    const from = est > 2n * SPAN ? est - 2n * SPAN : 0n;
+    const log = await findLog<{ args: { outcome: number; fine: bigint } }>(client as never,
+      { address: court, event: disputeAbi[3], args: { orderId } } as never, rangesForward(from, headBlock.number, 80));
+    return log ? { outcome: Number(log.args.outcome), fine: log.args.fine } : null;
+  }
   let head = await client.getBlockNumber();
   if (opts.sinceBlock !== undefined) {
     const deadline = Date.now() + (opts.waitMs ?? 20000);

@@ -52,7 +52,7 @@ async function readOrder(id: string): Promise<{ error?: string; loaded?: Loaded 
     let verdict: Loaded["verdict"] = null;
     if (disputed) {
       try {
-        verdict = await readVerdict(client, COURT, orderId);
+        verdict = await readVerdict(client, COURT, orderId, { fromTs: order.paidAt });
       } catch {
         verdict = null;
       }
@@ -82,7 +82,8 @@ function fmtLeft(sec: number): string {
 // Satu kalimat status dan satu baris pendukung, dipilih dari keadaan order saat ini.
 function headline(o: OrderView, disputed: boolean, now: bigint): { line: ReactNode; sub: ReactNode } {
   if (o.state === 3) return { line: "Paid to the merchant.", sub: "The funds were released after the dispute window closed." };
-  if (o.state === 4) return { line: "Returned to the buyer.", sub: "The return was completed. The funds went back to you." };
+  if (o.state === 4 && disputed) return { line: "Refunded to the buyer.", sub: "The court ruled for the buyer. The funds went back to you." };
+  if (o.state === 4) return { line: "Returned to the buyer.", sub: "The order was refunded. The funds went back to you." };
   if (disputed) return { line: "A dispute was opened.", sub: "The court decides in the same transaction, from the signed messages." };
   if (o.shippedAt === 0n) {
     if (now <= o.shipBy) {

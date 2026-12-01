@@ -87,6 +87,19 @@ describe("readVerdict dan head RPC yang tertinggal", () => {
     expect(await readVerdict(stale as never, court, 3n)).toBeNull();
   });
 
+  test("fromTs: putusan lama (di luar 400k blok ke belakang) ditemukan dengan cari maju dari paidAt", async () => {
+    const head = { number: 700000n, timestamp: 2_000_000n };
+    const paidAt = head.timestamp - BigInt(Math.round((700000 - 49000) * 1.43));
+    const old = { args: { outcome: 1, fine: 20000000n }, blockNumber: 50000n, transactionHash: "0x02" };
+    const client = {
+      getBlockNumber: async () => head.number,
+      getBlock: async () => head,
+      getLogs: async ({ fromBlock, toBlock }: { fromBlock: bigint; toBlock: bigint }) => (fromBlock <= 50000n && 50000n <= toBlock ? [old] : []),
+    };
+    expect(await readVerdict(client as never, court, 3n)).toBeNull();
+    expect(await readVerdict(client as never, court, 3n, { fromTs: paidAt })).toEqual({ outcome: 1, fine: 20000000n });
+  });
+
   test("melempar error kalau head tidak sampai, bukan null diam-diam", async () => {
     const stale = { getBlockNumber: async () => 100n, getLogs: async () => [] };
     await expect(readVerdict(stale as never, court, 3n, { sinceBlock: 105n, waitMs: 0 })).rejects.toThrow(/105/);
