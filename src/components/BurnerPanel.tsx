@@ -17,11 +17,12 @@ export const BURNER_KEY_ID = "burner";
 type Props = {
   token?: Hex;
   onBuyer: (evm: Hex) => void;
+  buyerNow?: string;
 };
 
 type Info = { evm: Hex; cosmos: string; gasQor: string; registered: boolean; window: WindowView | null };
 
-export function BurnerPanel({ token, onBuyer }: Props) {
+export function BurnerPanel({ token, onBuyer, buyerNow }: Props) {
   const [rec, setRec] = useState<BurnerRecord | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,7 @@ export function BurnerPanel({ token, onBuyer }: Props) {
       const gasQor = formatEther(gas);
       setInfo({ evm: d.evm, cosmos: d.cosmos, gasQor, registered, window });
     } catch (e) {
-      setMsg(`Status not read from chain: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`);
+      setMsg(`Could not read the wallet status: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`);
     } finally {
       setBusy(false);
     }
@@ -82,63 +83,65 @@ export function BurnerPanel({ token, onBuyer }: Props) {
 
   const live = info?.window?.live === true;
 
+  const funded = !!info && Number(info.gasQor) > 0;
+  const hasBuyer = !!info && buyerNow?.toLowerCase() === info.evm.toLowerCase();
+
   return (
     <section className="card" aria-labelledby="burner" data-testid="burner-panel" style={{ padding: 12 }}>
-      <h3 id="burner" className="label" style={{ margin: 0 }}>Buyer burner wallet (testnet)</h3>
-      <p className="notice notice-error" role="note">
-        Single-use testnet wallet. Never use it for real assets. Clearing site data = the key is lost.
-      </p>
+      <h3 id="burner" className="label" style={{ margin: 0 }}>Your buyer wallet (testnet, single use)</h3>
 
       {!rec && (
         <div className="actions">
-          <button className="ui-btn ui-btn-primary" onClick={onCreate} disabled={busy}>Create burner wallet</button>
+          <button className="ui-btn ui-btn-primary" onClick={onCreate} disabled={busy}>Create my wallet</button>
         </div>
       )}
 
       {rec && !info && (
         <div className="actions">
-          <button className="ui-btn ui-btn-ghost" onClick={() => refresh()} disabled={busy}>Check status</button>
+          <button className="ui-btn ui-btn-primary" onClick={() => refresh()} disabled={busy}>Check status</button>
         </div>
       )}
 
       {rec && info && (
         <>
-          <dl className="fields">
-            <dt>EVM address</dt><dd data-testid="burner-evm" data-full={info.evm}><HashValue value={info.evm} /></dd>
-            <dt>qor1 address</dt><dd data-testid="burner-qor" data-full={info.cosmos}><HashValue value={info.cosmos} /></dd>
-            <dt>Gas balance</dt><dd className="mono">{info.gasQor} QOR</dd>
-            <dt>ML-DSA key</dt><dd>{info.registered ? "registered" : "not registered"}</dd>
-            <dt>EVM window</dt>
-            <dd data-testid="burner-window">
-              {live && info.window
-                ? `open · ${info.window.remainingBlocks} blocks, ${info.window.remainingTxs} tx left`
-                : "closed"}
-            </dd>
-          </dl>
+          <ul className="fields" style={{ listStyle: "none", padding: 0, margin: "8px 0" }} aria-label="Wallet setup">
+            <li>{funded ? "✓" : "○"} Fee balance ready ({Number(info.gasQor).toFixed(2)} QOR)</li>
+            <li>{info.registered ? "✓" : "○"} Wallet activated</li>
+            <li data-testid="burner-window">{live && info.window ? `✓ Payments allowed (open, short time, ${info.window.remainingTxs} payment left)` : "○ Payments not allowed yet"}</li>
+            <li>{hasBuyer ? "✓" : "○"} Used for this order</li>
+          </ul>
 
-          {Number(info.gasQor) === 0 && (
-            <p className="notice">Fund the qor1 address above with testnet QOR first. Opening the window and registering the key need gas.</p>
+          {!funded && (
+            <p className="notice">This wallet has no balance for network fees yet. Send it some testnet QOR, then press Check status.</p>
           )}
 
           <div className="actions">
-            <button className="ui-btn ui-btn-ghost" onClick={() => refresh()} disabled={busy}>Check status</button>
-            <button className="ui-btn ui-btn-ghost" onClick={() => onBuyer(info.evm)} disabled={busy}>Use as buyer</button>
+            {funded && !info.registered && (
+              <button className="ui-btn ui-btn-primary" disabled={busy} onClick={() => run("Activate wallet", registerPqc)}>
+                Activate wallet
+              </button>
+            )}
+            {funded && info.registered && !live && (
+              <button className="ui-btn ui-btn-primary" disabled={busy || !token}
+                onClick={() => run("Allow payments", (r) => openWindow(r, token as Hex))}>
+                Allow payments
+              </button>
+            )}
+            {funded && info.registered && live && !hasBuyer && (
+              <button className="ui-btn ui-btn-primary" onClick={() => onBuyer(info.evm)} disabled={busy}>Use this wallet</button>
+            )}
+            {(!funded || !info.registered || !live || hasBuyer) && (
+              <button className="ui-btn ui-btn-ghost" onClick={() => refresh()} disabled={busy}>Check status</button>
+            )}
           </div>
 
-          <div className="actions">
-            {!info.registered && (
-              <button className="ui-btn ui-btn-ghost" disabled={busy || Number(info.gasQor) === 0}
-                onClick={() => run("Register ML-DSA key", registerPqc)}>
-                Register ML-DSA key
-              </button>
-            )}
-            {info.registered && !live && (
-              <button className="ui-btn ui-btn-primary" disabled={busy || Number(info.gasQor) === 0 || !token}
-                onClick={() => run("Open window (fUSD only, 1 tx, 0.1 QOR)", (r) => openWindow(r, token as Hex))}>
-                Open EVM window
-              </button>
-            )}
-          </div>
+          <details style={{ marginTop: 8 }}>
+            <summary className="note" style={{ cursor: "pointer" }}>Technical details</summary>
+            <dl className="fields">
+              <dt>Wallet address</dt><dd data-testid="burner-evm" data-full={info.evm}><HashValue value={info.evm} /></dd>
+              <dt>Chain address (qor1)</dt><dd data-testid="burner-qor" data-full={info.cosmos}><HashValue value={info.cosmos} /></dd>
+            </dl>
+          </details>
         </>
       )}
 

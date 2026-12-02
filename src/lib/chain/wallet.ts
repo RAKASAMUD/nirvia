@@ -15,6 +15,27 @@ export async function connectWallet(): Promise<Hex> {
   return accounts[0];
 }
 
+// Pindahkan wallet ke QoreChain testnet (9800). Kalau jaringannya belum ada di wallet (error 4902), tambahkan dulu.
+export async function ensureChain(): Promise<void> {
+  const eth = injected();
+  const chainId = "0x" + qorechainTestnet.id.toString(16);
+  try {
+    await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+  } catch (e) {
+    const code = (e as { code?: number }).code;
+    if (code !== 4902 && code !== -32603) throw e;
+    await eth.request({
+      method: "wallet_addEthereumChain",
+      params: [{
+        chainId,
+        chainName: qorechainTestnet.name,
+        nativeCurrency: qorechainTestnet.nativeCurrency,
+        rpcUrls: qorechainTestnet.rpcUrls.default.http,
+      }],
+    });
+  }
+}
+
 export function hasWallet(): boolean {
   return !!(globalThis as { ethereum?: Eth }).ethereum;
 }

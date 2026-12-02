@@ -7,6 +7,7 @@ test.describe("chat pembeli", () => {
   test("tombol cepat menjawab teks tetap tanpa memanggil LLM", async ({ page }) => {
     const agent = await stubAgent(page);
     await page.goto("/mandate");
+    await page.getByRole("button", { name: "Have a question?" }).click();
     await page.getByRole("button", { name: "What are the fixed numbers?" }).click();
     await expect(page.getByTestId("agent-msg").last()).toContainText("Minimum merchant bond: 100 fUSD");
     expect(agent.chatCalls()).toBe(0);
@@ -19,6 +20,7 @@ test.describe("chat pembeli", () => {
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByTestId("agent-note")).toContainText("busy or unavailable", { timeout: 15_000 });
 
+    await page.getByRole("button", { name: "Have a question?" }).click();
     await page.getByRole("button", { name: "What if the merchant never ships?" }).click();
     await expect(page.getByTestId("agent-msg").last()).toContainText("20 fUSD");
   });

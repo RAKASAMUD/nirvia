@@ -5,6 +5,15 @@ import s from "./chat.module.css";
 
 export const STEPS = ["Burner key", "Instruction", "Sign the mandate", "Approve escrow", "Accept merchant offer"] as const;
 
+// Petunjuk satu kalimat untuk langkah yang sedang aktif (bukan daftar tombol).
+const HINTS = [
+  "Press Create key. It stays in this browser.",
+  "Type what you want to buy in the chat, then Send.",
+  "Press the blue button in the wallet box until all 4 items have a check. Then press Sign mandate.",
+  "Press Approve fUSD to escrow. Wait for the green check.",
+  "Press Request cart, then Accept and lock.",
+] as const;
+
 // Kotak langkah kecil: "STEP a OF 5", progress bar, lima langkah (done / now / locked). Bisa diciutkan; di mobile jadi pil kecil.
 // `current` = 1..5 langkah yang sedang aktif. `finished` = semua langkah selesai (offer diterima).
 export function StepBox({ current, finished }: { current: number; finished: boolean }) {
@@ -52,6 +61,7 @@ export function StepBox({ current, finished }: { current: number; finished: bool
               </span>
               <span className={s.stepLabel}>
                 {label}
+                {state === "now" && !finished && <span className={s.stepHint}>{HINTS[i]}</span>}
                 <span className={s.srOnly}> ({state === "done" ? "done" : state === "now" ? "now" : "locked"})</span>
               </span>
             </li>

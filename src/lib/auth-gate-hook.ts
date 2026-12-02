@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPublicClient, http, type Hex } from "viem";
 import { qorechainTestnet } from "@/lib/chain/testnet";
-import { connectWallet, hasWallet, readAccounts, readChainId, subscribeWallet } from "@/lib/chain/wallet";
+import { connectWallet, ensureChain, hasWallet, readAccounts, readChainId, subscribeWallet } from "@/lib/chain/wallet";
 import { CHAIN_OK, DEMO_MERCHANT, merchantGate, regStatus, type GateView, type RegStatus } from "@/lib/auth-gate";
 
 // Hook gerbang wallet dan mode tamu. Dipakai dashboard sekarang, dan bisa dipakai halaman /login nanti.
@@ -59,6 +59,7 @@ export type WalletGate = {
   chainOk: boolean;
   error: string | null; // pesan gagal dari Connect wallet
   connect: () => Promise<void>;
+  switchChain: () => Promise<void>;
   continueAsGuest: () => void;
   retry: () => void;
 };
@@ -133,7 +134,18 @@ export function useMerchantGate(): WalletGate {
       }
       setAccount(a);
     } catch {
-      setError("Connection was rejected or failed in the wallet.");
+      return setError("Connection was rejected or failed in the wallet.");
+    }
+    await switchChain();
+  }
+
+  // Minta wallet pindah ke QoreChain testnet. Status chain diperbarui lewat event chainChanged.
+  async function switchChain() {
+    try {
+      await ensureChain();
+      setChainId(await readChainId());
+    } catch {
+      setError("Could not switch network. In your wallet, add QoreChain testnet (chain ID 9800, RPC https://evm-testnet.qore.host).");
     }
   }
 
@@ -148,6 +160,7 @@ export function useMerchantGate(): WalletGate {
     chainOk,
     error,
     connect,
+    switchChain,
     continueAsGuest: () => {
       try {
         sessionStorage.setItem(GUEST_KEY, "1");

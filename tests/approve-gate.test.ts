@@ -23,17 +23,17 @@ describe("approveBlock (gerbang Approve di langkah 4)", () => {
   it("ditolak kalau burner bukan buyer di mandat yang ditandatangani", () => {
     const other = "0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0";
     expect(approveBlock({ ...OK, burnerEvm: other })).toBe(
-      "Approve is off: the burner EVM address does not match the buyer in your signed mandate.",
+      "This wallet is not the one you signed for. Press Use this wallet, then sign again.",
     );
   });
 
   it("ditolak kalau window EVM tertutup", () => {
-    expect(approveBlock({ ...OK, windowLive: false })).toBe("Open the EVM window in step 3 first.");
+    expect(approveBlock({ ...OK, windowLive: false })).toBe("Press Allow payments in the wallet box first.");
   });
 
   it("ditolak kalau burner belum dibuat, atau status belum dibaca", () => {
-    expect(approveBlock({ ...OK, hasBurner: false })).toBe("Create the burner wallet in step 3 first.");
-    expect(approveBlock({ ...OK, burnerEvm: null })).toBe("Check the burner status first.");
+    expect(approveBlock({ ...OK, hasBurner: false })).toBe("Set up your wallet first (step 3).");
+    expect(approveBlock({ ...OK, burnerEvm: null })).toBe("Press Check status in the wallet box first.");
   });
 
   it("ditolak kalau mandat belum ditandatangani atau jumlahnya 0", () => {

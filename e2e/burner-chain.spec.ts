@@ -34,7 +34,7 @@ test.describe("wallet burner di testnet", () => {
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByTestId("draft")).toBeVisible();
 
-    await page.getByRole("button", { name: "Create burner wallet" }).click();
+    await page.getByRole("button", { name: "Create my wallet" }).click();
     const panel = page.getByTestId("burner-panel");
     await expect(panel.getByTestId("burner-qor")).toHaveAttribute("data-full", /^qor1/, { timeout: 120_000 });
     const qor = (await panel.getByTestId("burner-qor").getAttribute("data-full")) ?? "";
@@ -48,19 +48,19 @@ test.describe("wallet burner di testnet", () => {
     await panel.getByRole("button", { name: "Check status" }).click();
     await expect(panel.getByText("Gas balance")).toBeVisible({ timeout: 120_000 });
 
-    await panel.getByRole("button", { name: "Register ML-DSA key" }).click();
+    await panel.getByRole("button", { name: "Activate wallet" }).click();
     const reg = panel.getByRole("status");
-    await expect(reg).toContainText("Register ML-DSA key succeeded", { timeout: 300_000 });
+    await expect(reg).toContainText("Activate wallet succeeded", { timeout: 300_000 });
     const registerHash = (await reg.innerText()).match(TX)?.[1] ?? "";
 
-    await panel.getByRole("button", { name: /Open EVM window/ }).click();
+    await panel.getByRole("button", { name: /Allow payments/ }).click();
     await expect(panel.getByRole("status")).toContainText("Open window", { timeout: 300_000 });
     await expect(panel.getByRole("status")).toContainText("succeeded", { timeout: 300_000 });
     const windowHash = (await panel.getByRole("status").innerText()).match(TX)?.[1] ?? "";
     await expect(panel.getByTestId("burner-window")).toContainText("open");
     await page.screenshot({ path: "docs/screenshots/burner-window-open.png", fullPage: true });
 
-    await page.getByRole("button", { name: "Use as buyer" }).click();
+    await page.getByRole("button", { name: "Use this wallet" }).click();
     await expect(page.getByLabel("Buyer wallet address")).toHaveValue(evm);
 
     await page.getByRole("button", { name: "Sign mandate" }).click();

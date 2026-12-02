@@ -99,7 +99,12 @@ export default function LoginPage() {
 
             {g.error && <p role="status" className={s.error} data-testid="login-error">{g.error}</p>}
             {account && !chainOk && ready && (
-              <p role="status" className={s.error} data-testid="login-chain">Switch your wallet to QoreChain testnet (chain ID 9800).</p>
+              <p role="status" className={s.error} data-testid="login-chain">
+                Your wallet is on another network.{" "}
+                <button type="button" onClick={g.switchChain} data-testid="login-switch" style={{ font: "inherit", textDecoration: "underline", background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit" }}>
+                  Switch to QoreChain testnet
+                </button>
+              </p>
             )}
 
             <div className={s.or} aria-hidden="true"><span /><em>or</em><span /></div>

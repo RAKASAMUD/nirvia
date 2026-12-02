@@ -8,7 +8,7 @@ import { TxLoader } from "@/components/TxLoader";
 import { HashValue } from "@/components/HashValue";
 import { BURNER_KEY_ID } from "@/components/BurnerPanel";
 import { loadRaw } from "@/lib/pq/keystore";
-import { approveFromBurner, deriveBurner, readWindow, type BurnerRecord } from "@/lib/chain/burner";
+import { approveFromBurner, deriveBurner, openWindow, pqcRegistered, readWindow, registerPqc, type BurnerRecord } from "@/lib/chain/burner";
 import { approveBlock } from "@/lib/chain/approve-gate";
 
 const client = createPublicClient({ chain: qorechainTestnet, transport: http() });
@@ -21,6 +21,7 @@ export function BurnerApprove({ token, spender, amount, signedBuyer, onApproved 
   const [rec, setRec] = useState<BurnerRecord | null>(null);
   const [evm, setEvm] = useState<Hex | null>(null);
   const [windowLive, setWindowLive] = useState<boolean | null>(null);
+  const [registered, setRegistered] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -29,12 +30,13 @@ export function BurnerApprove({ token, spender, amount, signedBuyer, onApproved 
   async function refresh(r: BurnerRecord) {
     try {
       const d = await deriveBurner(r);
-      const w = await readWindow(d.cosmos);
+      const [w, reg] = await Promise.all([readWindow(d.cosmos), pqcRegistered(d.cosmos)]);
+      setRegistered(reg);
       setEvm(d.evm);
       setWindowLive(w.live);
       setMsg(null);
     } catch (e) {
-      setMsg(`Status not read from chain: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`);
+      setMsg(`Could not read the wallet status: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`);
     }
   }
 
@@ -44,9 +46,16 @@ export function BurnerApprove({ token, spender, amount, signedBuyer, onApproved 
         setRec(r);
         if (r) return refresh(r);
       })
-      .catch(() => setMsg("Browser storage is not accessible. The burner wallet cannot be read here."))
+      .catch(() => setMsg("Browser storage is not accessible. Your wallet cannot be read here."))
       .finally(() => setReady(true));
   }, []);
+
+  // Wallet bisa dibuka window-nya di kotak lain (atau kedaluwarsa). Baca ulang status tiap 4 detik, kecuali sedang kirim approve.
+  useEffect(() => {
+    if (!rec || busy) return;
+    const t = setInterval(() => void refresh(rec), 4000);
+    return () => clearInterval(t);
+  }, [rec, busy]);
 
   const block = ready
     ? approveBlock({
@@ -58,6 +67,22 @@ export function BurnerApprove({ token, spender, amount, signedBuyer, onApproved 
         amount,
       })
     : "Loading";
+
+  // Langkah 3 yang terlewat: aktifkan wallet atau buka izin bayar langsung dari sini.
+  async function onSetup() {
+    if (!rec) return;
+    setBusy(true);
+    setMsg(registered ? "Allowing payments…" : "Activating wallet…");
+    try {
+      const res = registered ? await openWindow(rec, token) : await registerPqc(rec);
+      if (res.code !== 0) setMsg(`Failed (code ${res.code}): ${res.log}`);
+      else setMsg(null);
+    } catch (e) {
+      setMsg(`Failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`);
+    }
+    await refresh(rec);
+    setBusy(false);
+  }
 
   async function onApprove() {
     if (!rec || block) return;
@@ -80,14 +105,21 @@ export function BurnerApprove({ token, spender, amount, signedBuyer, onApproved 
 
   return (
     <section className="card" aria-labelledby="burner-approve-h" data-testid="burner-approve-panel" style={{ padding: 12 }}>
-      <h3 id="burner-approve-h" className="label" style={{ margin: 0 }}>Approve fUSD from the burner</h3>
+      <h3 id="burner-approve-h" className="label" style={{ margin: 0 }}>Let the escrow hold your fUSD</h3>
       <dl className="fields">
-        <dt>Burner EVM address</dt><dd>{evm ? <HashValue value={evm} /> : "-"}</dd>
-        <dt>Buyer in signed mandate</dt><dd><HashValue value={signedBuyer} /></dd>
-        <dt>EVM window</dt><dd data-testid="burner-approve-window">{windowLive === null ? "-" : windowLive ? "open" : "closed"}</dd>
+        <dt>Your wallet</dt><dd>{evm ? <HashValue value={evm} /> : "-"}</dd>
+        <dt>Payments</dt><dd data-testid="burner-approve-window">{windowLive === null ? "-" : windowLive ? "open" : "closed"}</dd>
       </dl>
 
       {block && block !== "Loading" && <p className="notice" role="note">{block}</p>}
+
+      {rec && windowLive === false && evm?.toLowerCase() === signedBuyer?.toLowerCase() && (
+        <div className="actions">
+          <button className="ui-btn ui-btn-primary" disabled={busy || registered === null} onClick={onSetup} data-testid="approve-setup">
+            {registered ? "Allow payments" : "Activate wallet"}
+          </button>
+        </div>
+      )}
 
       <div className="actions">
         <button className="ui-btn ui-btn-primary ui-btn-wrap" disabled={busy || block !== null} onClick={onApprove}>

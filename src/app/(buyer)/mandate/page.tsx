@@ -67,6 +67,8 @@ function MandatePageInner() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [pickState, setPickState] = useState<"idle" | "loading" | "error">("idle");
   const [approved, setApproved] = useState(false);
+  const [showQuick, setShowQuick] = useState(false);
+  const [needApprove, setNeedApprove] = useState(false);
   const [reqId, setReqId] = useState<string | null>(null);
   const [reqState, setReqState] = useState<ReqState>("idle");
   const [offerRaw, setOfferRaw] = useState<Offer | null>(null);
@@ -170,7 +172,7 @@ function MandatePageInner() {
     setText("");
     add("user", t);
     const question = looksLikeQuestion(t);
-    if (!key && !question) return add("agent", "Create the burner key first with the card above. Then describe what to buy.", "key");
+    if (!key && !question) return add("agent", "Press Create key in the card above first. Then tell me what to buy.", "key");
     if (key && (redo || (!draft && !question))) return doParse(t);
     return doChat(t);
   }
@@ -276,7 +278,7 @@ function MandatePageInner() {
       }
       setProposal(p);
       setPickState("idle");
-      add("agent", "Found one. Next, approve the cap to escrow from your burner wallet, then ask the merchant to sign a cart.");
+      add("agent", "Found one. Next, set up your wallet and let the escrow hold your fUSD. Then ask the shop for a cart.");
       add("approve");
       add("cartreq");
     } catch {
@@ -338,6 +340,12 @@ function MandatePageInner() {
   // Jumlah dan penerima tidak diambil dari klien. Kirim hanya pesan bertanda tangan.
   async function onAccept() {
     if (!signed || !offerRaw || !verified) return;
+    if (!approved) {
+      setNeedApprove(true);
+      setRelayMsg(null);
+      return;
+    }
+    setNeedApprove(false);
     setRelayMsg("Sending to relay…");
     const res = await fetch("/api/relay/open-order", {
       method: "POST",
@@ -357,14 +365,14 @@ function MandatePageInner() {
     if (kind === "key")
       return (
         <div className={s.card}>
-          <span className={s.eyebrow}>BURNER KEY</span>
-          <p className={s.cardText}>The key is created in this browser. Nothing is sent to the server except signed messages.</p>
+          <span className={s.eyebrow}>STEP 1</span>
+          <p className={s.keyTitle}>Create your signing key</p>
           <div className={s.actions}>
             <Button onClick={onMakeKey} disabled={!!key}>{key ? "Key ready" : "Create key"}</Button>
           </div>
           {key && <p data-testid="key-status" className={s.note}>Key saved in this browser.</p>}
           {keyError && <p className={s.error} role="alert">{keyError}</p>}
-          <p className={s.note}>MVP warning: the private key is stored in this browser&apos;s IndexedDB. If site data is cleared, the key is lost. It is never sent to the server.</p>
+          <p className={s.mutedNote}>Stays in this browser. Clearing site data deletes it.</p>
         </div>
       );
 
@@ -408,17 +416,17 @@ function MandatePageInner() {
           <label className={s.label} htmlFor="buyer">Buyer wallet address</label>
           <input id="buyer" aria-label="Buyer wallet address" className={`${s.field} ${s.mono}`} value={buyer} disabled={!!signed}
             onChange={(e) => setBuyer(e.target.value.trim())} placeholder="0x…" />
-          <BurnerPanel token={FUSD} onBuyer={(a) => setBuyer(a)} />
+          <BurnerPanel token={FUSD} onBuyer={(a) => setBuyer(a)} buyerNow={buyer} />
 
           {!signed && (
             <div className={s.actions}>
               <Button onClick={onSign} arrow>Sign mandate</Button>
               <Button variant="ghost" onClick={onRedo}>Ask to redo</Button>
               <span className={s.note}>
-                Signed in your browser with ML-DSA-87
-                <InfoPopup label="What is ML-DSA-87?">
-                  <strong className={s.popTitle}>What is ML-DSA-87?</strong>
-                  A post-quantum signature. Your key never leaves this browser.
+                Signed in your browser with a quantum-safe signature
+                <InfoPopup label="What is a quantum-safe signature?">
+                  <strong className={s.popTitle}>Quantum-safe signature</strong>
+                  A signature that future quantum computers cannot forge (ML-DSA-87). Your key never leaves this browser.
                 </InfoPopup>
               </span>
             </div>
@@ -483,9 +491,9 @@ function MandatePageInner() {
         <div className={s.card}>
           <span className={s.eyebrow}>APPROVE ESCROW</span>
           <p className={s.cardText}>
-            Approve the fUSD cap to escrow from the burner wallet. Its EVM address must be the buyer in your signed mandate, and the EVM window must be open.
+            Let the escrow hold up to your cap. Your money moves only when you accept the cart.
           </p>
-          <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} onApproved={(h) => { setApproveTx(h); setApproved(true); }} />
+          <BurnerApprove token={FUSD} spender={ESCROW} amount={mandate.maxTotal} signedBuyer={mandate.buyer} onApproved={(h) => { setApproveTx(h); setApproved(true); setNeedApprove(false); }} />
         </div>
       );
 
@@ -581,6 +589,7 @@ function MandatePageInner() {
               <span className={`${s.note} ${s.grow}`}>The escrow pays only the store in this signed cart.</span>
             </div>
           )}
+          {needApprove && !accepted && <p role="alert" className={s.error}>One step first: scroll up and press &quot;Approve fUSD to escrow&quot;. Then press Accept again.</p>}
           {relayMsg && <p role="status" className={`${s.note} ${s.mono}`}>{relayMsg}</p>}
         </div>
       );
@@ -591,7 +600,7 @@ function MandatePageInner() {
 
   return (
     <div className={`app-shell ${s.shell}`}>
-      <AppHeader wallet={<WalletPill>{buyer && ADDR.test(buyer) ? shortHex(buyer) : "No burner yet"}</WalletPill>} />
+      <AppHeader wallet={<WalletPill>{buyer && ADDR.test(buyer) ? shortHex(buyer) : "No wallet yet"}</WalletPill>} />
 
       <main className={s.workspace}>
         <StepBox current={current} finished={accepted} />
@@ -609,7 +618,7 @@ function MandatePageInner() {
                       <p className={`${s.agentBubble} ${it.kind === "note" ? s.bubbleNote : ""}`} data-testid={it.kind === "note" ? "agent-note" : "agent-msg"}>{it.text}</p>
                       {it.cta === "key" && !key && (
                         <div className={s.actions}>
-                          <Button onClick={onMakeKey} data-testid="cta-create-key">Create burner key</Button>
+                          <Button onClick={onMakeKey} data-testid="cta-create-key">Create my key</Button>
                         </div>
                       )}
                     </div>
@@ -632,11 +641,16 @@ function MandatePageInner() {
           </ol>
 
           <div className={s.composerWrap}>
-            <div className={s.quick} role="group" aria-label="Quick questions">
-              {QUICK_REPLIES.map((q) => (
-                <button key={q.id} type="button" className={s.quickBtn} data-testid="quick-reply" onClick={() => quick(q.id)}>{q.label}</button>
-              ))}
-            </div>
+            <button type="button" className={s.quickToggle} aria-expanded={showQuick} onClick={() => setShowQuick((v) => !v)}>
+              {showQuick ? "Hide questions" : "Have a question?"}
+            </button>
+            {showQuick && (
+              <div className={s.quick} role="group" aria-label="Quick questions">
+                {QUICK_REPLIES.map((q) => (
+                  <button key={q.id} type="button" className={s.quickBtn} data-testid="quick-reply" onClick={() => quick(q.id)}>{q.label}</button>
+                ))}
+              </div>
+            )}
             <form className={s.composer} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
               <input aria-label="Message to the agent" className={s.composerInput} value={text} maxLength={500}
                 onChange={(e) => setText(e.target.value)} placeholder={placeholder} autoComplete="off" />
@@ -656,9 +670,8 @@ function MandatePageInner() {
               <span className={s.money}>{draft ? fmtFusdNumber(BigInt(draft.maxTotal)) : "0.00"}</span>
               <span className={`${s.money} ${s.spendUnit}`}>fUSD</span>
             </p>
-            <p className={s.spendCaption}>0.00 spent · funds stay in your wallet until you accept</p>
+            <p className={s.spendCaption}>Testnet only · fUSD has zero value</p>
           </div>
-          <p className={s.testnet}>Testnet burner wallet only. fUSD has zero value.</p>
         </aside>
       </main>
     </div>
