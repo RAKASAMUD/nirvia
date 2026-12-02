@@ -5,7 +5,7 @@
 Built for **Build Before Q-Day** (QoreChain Developer Fest 2026), track **Post-Quantum AI Agents**.
 Runs on QoreChain testnet `qorechain-diana` (EVM chain ID 9800) with testnet fUSD. No real money.
 
-Links: [Demo video](TODO-video-url) · [Live app](https://nirvia-qore.vercel.app/) · [Proof](#proof-it-works) · [Pilot merchant](#pilot-merchant-nusantara-motor) · [Attack evidence](docs/evidence/attacks.md) · [License](LICENSE)
+Links: [Demo video](https://youtu.be/m_ZFcyKK5Dw) · [Live app](https://nirvia-qore.vercel.app/) · [Proof](#proof-it-works) · [Pilot merchant](#pilot-merchant-nusantara-motor) · [Attack evidence](docs/evidence/attacks.md) · [License](LICENSE)
 
 ## What it is
 
@@ -15,7 +15,7 @@ What it deliberately does not do: no LLM sits on the money path, the agent never
 
 ## Five minutes, if you are judging
 
-1. Watch the [demo video](TODO-video-url) (3 minutes).
+1. Watch the [demo video](https://youtu.be/m_ZFcyKK5Dw) (under 3 minutes).
 2. See a real shop use it: [order 10 to Nusantara Motor](#pilot-merchant-nusantara-motor), a motorcycle oil shop, opened through the web UI and held in escrow on testnet. Read it live from the contract: [`/order?id=10`](https://nirvia-qore.vercel.app/order?id=10). A dispute the court decided: [`/order?id=3`](https://nirvia-qore.vercel.app/order?id=3).
 3. Open the [9 attack scenarios](#nine-attacks-rejected-on-testnet): each row is a testnet transaction that the contracts rejected.
 4. Read the dispute rule: [`NirviaCourt.verdict`](https://github.com/RAKASAMUD/nirvia/blob/18a429594cec5691eb89f344f0cf386c0a0bce66/contracts/src/NirviaCourt.sol#L81). Four lines, no AI, same inputs give the same result.
