@@ -769,3 +769,55 @@
   color: inherit;
   opacity: 0.75;
 }
+
+/* Satu sidebar hijau: kotak spend dan langkah menyatu. */
+.side {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--green);
+  color: var(--surface);
+  gap: 18px;
+}
+.side .spend {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.side .steps {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--surface);
+  gap: 14px;
+}
+.side .stepsHead,
+.side .stepCounter {
+  color: var(--surface);
+}
+.side .progress {
+  background: rgba(255, 255, 255, 0.25);
+}
+.side .progressFill {
+  background: var(--lime-soft);
+}
+.side .stepItem {
+  color: rgba(255, 255, 255, 0.85);
+}
+.side .marker_done {
+  background: var(--lime-soft);
+  color: var(--green);
+}
+.side .marker_now {
+  background: var(--surface);
+  border-color: var(--lime-soft);
+}
+.side .marker_locked {
+  color: rgba(255, 255, 255, 0.6);
+}
+.side .stepNow {
+  background: var(--surface);
+  color: var(--ink);
+}
