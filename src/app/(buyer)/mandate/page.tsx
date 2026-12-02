@@ -603,7 +603,19 @@ function MandatePageInner() {
       <AppHeader wallet={<WalletPill>{buyer && ADDR.test(buyer) ? shortHex(buyer) : "No wallet yet"}</WalletPill>} />
 
       <main className={s.workspace}>
-        <StepBox current={current} finished={accepted} />
+        <div className={s.side}>
+          <aside className={s.aside} aria-label="Spending limit">
+            <div className={s.spend}>
+              <p className={s.spendLabel}>MOST THE AGENT CAN SPEND</p>
+              <p className={s.spendNum}>
+                <span className={s.money}>{draft ? fmtFusdNumber(BigInt(draft.maxTotal)) : "0.00"}</span>
+                <span className={`${s.money} ${s.spendUnit}`}>fUSD</span>
+              </p>
+              <p className={s.spendCaption}>Testnet only · fUSD has zero value</p>
+            </div>
+          </aside>
+            <StepBox current={current} finished={accepted} />
+        </div>
 
         <section className={s.chat} aria-label="Chat with the agent">
           <ol className={s.log} aria-live="polite" aria-relevant="additions">
@@ -663,16 +675,6 @@ function MandatePageInner() {
           <div ref={endRef} />
         </section>
 
-        <aside className={s.aside} aria-label="Spending limit">
-          <div className={s.spend}>
-            <p className={s.spendLabel}>MOST THE AGENT CAN SPEND</p>
-            <p className={s.spendNum}>
-              <span className={s.money}>{draft ? fmtFusdNumber(BigInt(draft.maxTotal)) : "0.00"}</span>
-              <span className={`${s.money} ${s.spendUnit}`}>fUSD</span>
-            </p>
-            <p className={s.spendCaption}>Testnet only · fUSD has zero value</p>
-          </div>
-        </aside>
       </main>
     </div>
   );

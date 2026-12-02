@@ -6,7 +6,7 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 320px;
+  grid-template-columns: 300px minmax(0, 1fr);
   align-items: start;
   gap: 32px;
   width: 100%;
@@ -144,6 +144,18 @@
 }
 
 /* ===== Chat ===== */
+.side {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-self: start;
+}
+.side .steps {
+  position: static;
+}
+
 .chat {
   display: flex;
   flex-direction: column;
@@ -554,15 +566,12 @@
     gap: 16px;
     padding: 16px;
   }
-  .steps,
-  .aside {
+  .side {
     position: static;
-  }
-  .aside {
-    order: 2;
+    order: 1;
   }
   .chat {
-    order: 3;
+    order: 2;
   }
 }
 
